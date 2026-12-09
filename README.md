@@ -61,7 +61,7 @@
 | 组件 / 特性 | 预设配置 | 说明 |
 | :--- | :--- | :--- |
 | **面板发布渠道** | `c55kai/3x-ui` | 从本项目的 Releases 下载所选版本的 amd64 安装包 |
-| **默认面板版本** | **`3.8.5`** | 需要本仓库发布对应版本的安装包 |
+| **默认面板发布包** | **`v3.8.5-c55kai.1`** | 面板界面基于 MHSanaei/3x-ui v3.8.5 |
 | **默认 Xray 内核** | **`v26.9.9`** | 与官方 v3.8.5 安装包的配套版本一致 |
 | **AI 路由规则库** | **`geosite_myai.dat`** | 原生预装，主流 AI（ChatGPT/Claude/Gemini 等）一键分流至住宅/解锁节点 |
 | **IP 质量诊断库** | **`geosite_ping.dat`** | 原生预装，纯 IP 质量/欺诈分/Ping 诊断（严格剔除测速站，0 流量损耗） |
@@ -74,7 +74,7 @@
 
 ### 1. 一键全新安装 (Install)
 
-在 amd64（x86_64）Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本的 `x-ui-linux-amd64.tar.gz`。默认使用面板 `v3.8.5` 和 Xray `v26.9.9`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
+在 amd64（x86_64）Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本的 `x-ui-linux-amd64.tar.gz`。默认下载 `v3.8.5-c55kai.1` 发布包，面板显示 `v3.8.5`，配套 Xray `v26.9.9`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/install.sh)
