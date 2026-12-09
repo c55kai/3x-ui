@@ -311,7 +311,11 @@ func (s *SettingService) setInt(key string, value int) error {
 }
 
 func (s *SettingService) GetXrayConfigTemplate() (string, error) {
-	return s.getString("xrayTemplateConfig")
+	raw, err := s.getString("xrayTemplateConfig")
+	if err != nil {
+		return "", err
+	}
+	return normalizeLocationGeoSite(raw), nil
 }
 
 func (s *SettingService) GetXrayOutboundTestUrl() (string, error) {

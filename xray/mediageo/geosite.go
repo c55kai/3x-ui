@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	Streaming = "geosite_streaming.dat"
-	Social    = "geosite_social.dat"
-	Location  = "geosite_location.dat"
+	Streaming         = "geosite_streaming.dat"
+	Social            = "geosite_social.dat"
+	Location          = "geosite_location.dat"
+	LegacyLocationTag = "IP-LOCATION"
 )
 
 var ownerMarker = protowire.AppendString(
@@ -26,7 +27,7 @@ func Tag(file string) string {
 	case Social:
 		return "SOCIAL"
 	case Location:
-		return "IP-LOCATION"
+		return "DEVICE-LOCATION"
 	default:
 		return ""
 	}
@@ -50,8 +51,11 @@ func Encode(file string, domains []*router.Domain) ([]byte, error) {
 
 func IsManaged(file string, data []byte) bool {
 	var list router.GeoSiteList
-	return Tag(file) != "" && proto.Unmarshal(data, &list) == nil &&
-		bytes.Equal(list.ProtoReflect().GetUnknown(), ownerMarker) &&
-		len(list.Entry) == 1 && list.Entry[0].CountryCode == Tag(file) &&
-		len(list.Entry[0].Domain) > 0
+	if Tag(file) == "" || proto.Unmarshal(data, &list) != nil ||
+		!bytes.Equal(list.ProtoReflect().GetUnknown(), ownerMarker) ||
+		len(list.Entry) != 1 || len(list.Entry[0].Domain) == 0 {
+		return false
+	}
+	tag := list.Entry[0].CountryCode
+	return tag == Tag(file) || (file == Location && tag == LegacyLocationTag)
 }

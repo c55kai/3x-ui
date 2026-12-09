@@ -265,7 +265,7 @@ export default function RuleFormModal({
               style={{ minWidth: 105 }}
               options={[
                 ...MEDIA_GEOSITES,
-                { label: t('pages.xray.ruleForm.locationGeosite'), value: 'ext:geosite_location.dat:ip-location' },
+                { label: t('pages.xray.ruleForm.locationGeosite'), value: 'ext:geosite_location.dat:device-location' },
               ]}
               onSelect={(value) => setForm((prev) => ({
                 ...prev,

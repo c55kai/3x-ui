@@ -1191,7 +1191,7 @@
         "dragToReorder": "拖动以重新排序"
       },
       "ruleForm": {
-        "locationGeosite": "定位",
+        "locationGeosite": "设备定位",
         "sourceIps": "源 IP",
         "sourcePort": "源端口",
         "vlessRoute": "VLESS 路由",

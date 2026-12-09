@@ -6,9 +6,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/mhsanaei/3x-ui/v3/logger"
 	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
+	"github.com/op/go-logging"
 	"github.com/xtls/xray-core/app/router"
 	"github.com/xtls/xray-core/common"
 	xraynet "github.com/xtls/xray-core/common/net"
@@ -16,16 +19,24 @@ import (
 	"github.com/xtls/xray-core/common/session"
 	routingsession "github.com/xtls/xray-core/features/routing/session"
 	"github.com/xtls/xray-core/infra/conf"
+	"google.golang.org/protobuf/proto"
 )
 
-func TestBundledLocationGeositeRouting(t *testing.T) {
+func setupLocationGeositeTest(t *testing.T) string {
+	t.Helper()
 	setupSettingTestDB(t)
+	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	logger.InitLogger(logging.ERROR)
 	dir := t.TempDir()
 	t.Setenv("XUI_BIN_FOLDER", dir)
 	t.Setenv(platform.AssetLocation, dir)
+	return dir
+}
 
+func TestBundledLocationGeositeRouting(t *testing.T) {
+	setupLocationGeositeTest(t)
 	EnsureEmbeddedGeofiles()
-	const rules = `{"rules":[{"type":"field","domain":["ext:geosite_location.dat:ip-location"],"outboundTag":"existing-outbound"}]}`
+	const rules = `{"rules":[{"type":"field","domain":["ext:geosite_location.dat:device-location"],"outboundTag":"existing-outbound"}]}`
 	var routingConfig conf.RouterConfig
 	if err := json.Unmarshal([]byte(rules), &routingConfig); err != nil {
 		t.Fatal(err)
@@ -44,8 +55,8 @@ func TestBundledLocationGeositeRouting(t *testing.T) {
 		host  string
 		match bool
 	}{
-		{"ipinfo.io", true},
-		{"ip-api.com", true},
+		{"ipinfo.io", false},
+		{"ip-api.com", false},
 		{"gs-loc.apple.com", true},
 		{"gs-loc-cn.apple.com", true},
 		{"inference.location.live.net", true},
@@ -72,10 +83,55 @@ func TestBundledLocationGeositeRouting(t *testing.T) {
 	}
 }
 
+func TestUpgradeBundledLocationGeositeAndSavedRouting(t *testing.T) {
+	dir := setupLocationGeositeTest(t)
+
+	var legacy router.GeoSiteList
+	if err := proto.Unmarshal(embeddedLocation, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	legacy.Entry[0].CountryCode = mediageo.LegacyLocationTag
+	legacy.Entry[0].Domain = append(legacy.Entry[0].Domain, &router.Domain{
+		Type: router.Domain_Domain, Value: "ipinfo.io",
+	})
+	oldAsset, err := proto.Marshal(&legacy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, mediageo.Location)
+	if err := os.WriteFile(path, oldAsset, 0644); err != nil {
+		t.Fatal(err)
+	}
+	const old = `{"routing":{"rules":[{"type":"field","domain":["ext:geosite_location.dat:ip-location","full:example.com"],"outboundTag":"blocked"},{"type":"field","domains":"full:example.com,ext-domain:geosite_location.dat:IP-LOCATION@!test","outboundTag":"proxy"}]},"dns":{"hosts":{"ext:geosite_location.dat:ip-location":"192.0.2.1"},"servers":[{"address":"1.1.1.1","domains":["ext:geosite_location.dat:ip-location"]}]},"note":"ext:geosite_location.dat:ip-location"}`
+	settings := &SettingService{}
+	if err := settings.saveSetting("xrayTemplateConfig", old); err != nil {
+		t.Fatal(err)
+	}
+
+	EnsureEmbeddedGeofiles()
+	if got, err := os.ReadFile(path); err != nil || !bytes.Equal(got, embeddedLocation) {
+		t.Fatalf("expected bundled location file to be replaced: %v", err)
+	}
+	raw, err := settings.GetXrayConfigTemplate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"dns":{"hosts":{"ext:geosite_location.dat:device-location":"192.0.2.1"},"servers":[{"address":"1.1.1.1","domains":["ext:geosite_location.dat:device-location"]}]},"note":"ext:geosite_location.dat:ip-location","routing":{"rules":[{"domain":["ext:geosite_location.dat:device-location","full:example.com"],"outboundTag":"blocked","type":"field"},{"domains":"full:example.com,ext:geosite_location.dat:device-location@!test","outboundTag":"proxy","type":"field"}]}}`
+	if raw != want {
+		t.Fatalf("unexpected upgraded template: %s", raw)
+	}
+
+	if err := (&XraySettingService{}).SaveXraySetting(old); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := settings.getString("xrayTemplateConfig")
+	if err != nil || strings.Count(saved, "ext:geosite_location.dat:device-location") != 4 {
+		t.Fatalf("expected saving to store the updated routing and DNS references, got %q: %v", saved, err)
+	}
+}
+
 func TestBundledLocationGeositePreservesExistingFile(t *testing.T) {
-	setupSettingTestDB(t)
-	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
+	dir := setupLocationGeositeTest(t)
 	path := filepath.Join(dir, mediageo.Location)
 	custom := []byte("existing location file")
 	if err := os.WriteFile(path, custom, 0644); err != nil {
@@ -85,5 +141,9 @@ func TestBundledLocationGeositePreservesExistingFile(t *testing.T) {
 	EnsureEmbeddedGeofiles()
 	if contents, err := os.ReadFile(path); err != nil || !bytes.Equal(contents, custom) {
 		t.Fatalf("existing location GeoSite was modified: %v", err)
+	}
+	const rule = `{"routing":{"rules":[{"domain":["ext:geosite_location.dat:ip-location"]}]}}`
+	if got := normalizeLocationGeoSite(rule); got != rule {
+		t.Fatalf("custom location rule was rewritten: %s", got)
 	}
 }

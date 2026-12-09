@@ -1191,7 +1191,7 @@
         "dragToReorder": "Drag to reorder"
       },
       "ruleForm": {
-        "locationGeosite": "Location",
+        "locationGeosite": "Device location",
         "sourceIps": "Source IPs",
         "sourcePort": "Source port",
         "vlessRoute": "VLESS route",

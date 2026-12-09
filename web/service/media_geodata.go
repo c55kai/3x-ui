@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	_ "embed"
 	"fmt"
 	"io"
@@ -37,11 +38,11 @@ func ensureBundledGeofiles() {
 		{mediageo.Social, embeddedSocial},
 		{mediageo.Location, embeddedLocation},
 	} {
-		if err := withManagedGeofile(file.name, func(dest string, present bool) error {
-			if present {
+		if err := withManagedGeofile(file.name, func(dest string, current []byte) error {
+			if current != nil && (file.name != mediageo.Location || bytes.Equal(current, file.data)) {
 				return nil
 			}
-			return writeManagedGeofile(dest, file.data, false)
+			return writeManagedGeofile(dest, file.data, current != nil)
 		}); err != nil {
 			logger.Warningf("install %s: %v", file.name, err)
 		}
@@ -55,18 +56,18 @@ func (s *ServerService) UpdateMediaGeofile(filename string) error {
 		return fmt.Errorf("unknown media GeoSite %q", filename)
 	}
 	client := s.settingService.NewProxiedHTTPClient(30 * time.Second)
-	return withManagedGeofile(filename, func(_ string, _ bool) error {
+	return withManagedGeofile(filename, func(_ string, _ []byte) error {
 		data, err := downloadMediaGeofile(client, mediaGeositeURL+filename, filename)
 		if err != nil {
 			return err
 		}
-		return withManagedGeofile(filename, func(dest string, present bool) error {
-			return writeManagedGeofile(dest, data, present)
+		return withManagedGeofile(filename, func(dest string, current []byte) error {
+			return writeManagedGeofile(dest, data, current != nil)
 		})
 	})
 }
 
-func withManagedGeofile(filename string, update func(dest string, present bool) error) error {
+func withManagedGeofile(filename string, update func(dest string, current []byte) error) error {
 	alias := strings.TrimSuffix(strings.TrimPrefix(filename, "geosite_"), ".dat")
 	dest := filepath.Join(config.GetBinFolderPath(), filename)
 	var registered int64
@@ -79,7 +80,7 @@ func withManagedGeofile(filename string, update func(dest string, present bool) 
 	}
 	info, err := os.Lstat(dest)
 	if os.IsNotExist(err) {
-		return update(dest, false)
+		return update(dest, nil)
 	}
 	if err != nil {
 		return err
@@ -94,7 +95,7 @@ func withManagedGeofile(filename string, update func(dest string, present bool) 
 	if !mediageo.IsManaged(filename, data) {
 		return fmt.Errorf("%s already exists as an unmanaged GeoSite; existing file preserved", dest)
 	}
-	return update(dest, true)
+	return update(dest, data)
 }
 
 func downloadMediaGeofile(client *http.Client, url, filename string) ([]byte, error) {

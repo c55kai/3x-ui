@@ -25,7 +25,7 @@ it('adds the location GeoSite to the existing rule and keeps its outbound', () =
   const preset = screen.getByRole('combobox', { name: 'GeoSite' });
   const selectLocation = () => {
     fireEvent.mouseDown(preset.closest('.ant-select-selector') ?? preset);
-    fireEvent.click(screen.getByTitle('Location'));
+    fireEvent.click(screen.getByTitle('Device location'));
   };
   selectLocation();
   selectLocation();
@@ -33,7 +33,7 @@ it('adds the location GeoSite to the existing rule and keeps its outbound', () =
 
   expect(onConfirm).toHaveBeenCalledExactlyOnceWith({
     type: 'field',
-    domain: ['full:example.com', 'ext:geosite_location.dat:ip-location'],
+    domain: ['full:example.com', 'ext:geosite_location.dat:device-location'],
     outboundTag: 'existing-outbound',
   });
 });
