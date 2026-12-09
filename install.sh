@@ -206,6 +206,20 @@ start_occupying_services() {
     done
 }
 
+xui_env_file_path() {
+    case "${release}" in
+        ubuntu | debian | armbian)
+            echo "/etc/default/x-ui"
+            ;;
+        arch | manjaro | parch | alpine)
+            echo "/etc/conf.d/x-ui"
+            ;;
+        *)
+            echo "/etc/sysconfig/x-ui"
+            ;;
+    esac
+}
+
 install_base() {
     case "${release}" in
         ubuntu | debian | armbian)
@@ -626,10 +640,24 @@ setup_ip_certificate() {
     return 0
 }
 
+read_panel_setting() {
+    local settings="$1" english_label="$2" chinese_label="$3"
+    awk -F: -v english="$english_label" -v chinese="$chinese_label" '
+        $1 == english || $1 == chinese {
+            sub(/^[^:]*:[[:blank:]]*/, "")
+            print
+            exit
+        }
+    ' <<< "$settings"
+}
+
 # Comprehensive manual SSL certificate issuance via acme.sh
 ssl_cert_issue() {
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep 'webBasePath:' | awk -F': ' '{print $2}' | tr -d '[:space:]' | sed 's#^/##')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep 'port:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local panel_settings existing_webBasePath existing_port
+    panel_settings=$("${xui_folder}/x-ui" setting -show true) || return 1
+    existing_webBasePath=$(read_panel_setting "$panel_settings" webBasePath '面板根路径 (webBasePath)')
+    existing_webBasePath="${existing_webBasePath#/}"
+    existing_port=$(read_panel_setting "$panel_settings" port '面板端口 (port)')
 
     # check for acme.sh first
     if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
@@ -1087,9 +1115,17 @@ prompt_and_setup_ssl() {
 }
 
 config_after_install() {
-    local existing_hasDefaultCredential=$(${xui_folder}/x-ui setting -show true | grep -Eo 'hasDefaultCredential: .+' | awk '{print $2}')
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}' | sed 's#^/##')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
+    local existing_installation="$1"
+    local panel_settings existing_hasDefaultCredential existing_webBasePath existing_port
+    panel_settings=$("${xui_folder}/x-ui" setting -show true) || return 1
+    existing_hasDefaultCredential=$(read_panel_setting "$panel_settings" hasDefaultCredential '使用默认初始凭据')
+    existing_webBasePath=$(read_panel_setting "$panel_settings" webBasePath '面板根路径 (webBasePath)')
+    existing_port=$(read_panel_setting "$panel_settings" port '面板端口 (port)')
+    if [[ ! "$existing_hasDefaultCredential" =~ ^(true|false)$ || ! "$existing_port" =~ ^[0-9]+$ || "$existing_webBasePath" != /* ]]; then
+        LOGE "无法读取面板的凭据状态、端口或根路径。"
+        return 1
+    fi
+    existing_webBasePath="${existing_webBasePath#/}"
     # Properly detect empty cert by checking if cert: line exists and has content after it
     local existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
     local URL_lists=(
@@ -1123,221 +1159,184 @@ config_after_install() {
         done
     fi
 
-    if [[ ${#existing_webBasePath} -lt 4 ]]; then
-        if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local config_webBasePath=$(gen_random_string 18)
-            local config_username=$(gen_random_string 10)
-            local config_password=$(gen_random_string 10)
+    if [[ "$existing_installation" == "false" && "$existing_hasDefaultCredential" == "true" ]]; then
+        local config_webBasePath=$(gen_random_string 18)
+        local config_username=$(gen_random_string 10)
+        local config_password=$(gen_random_string 10)
+        if [[ ${#config_webBasePath} -ne 18 || ${#config_username} -ne 10 || ${#config_password} -ne 10 ]]; then
+            LOGE "无法生成随机面板账号、密码或根路径。"
+            return 1
+        fi
 
-            local db_label="SQLite (/etc/x-ui/x-ui.db)"
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     选择数据库类型                        ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "  1) SQLite     (默认 — 推荐客户端小于 500 个的用户使用)"
-            echo -e "  2) PostgreSQL (推荐高并发客户端 / 多节点部署的用户使用)"
-            read -rp "请选择 [默认 1]: " db_choice
-            db_choice="${db_choice:-1}"
-            if [[ "$db_choice" == "2" ]]; then
-                local xui_env_file
-                case "${release}" in
-                    ubuntu | debian | armbian)
-                        xui_env_file="/etc/default/x-ui"
-                        ;;
-                    arch | manjaro | parch | alpine)
-                        xui_env_file="/etc/conf.d/x-ui"
-                        ;;
-                    *)
-                        xui_env_file="/etc/sysconfig/x-ui"
-                        ;;
-                esac
+        local db_label="SQLite (/etc/x-ui/x-ui.db)"
+        echo ""
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}     选择数据库类型                        ${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "  1) SQLite     (默认 — 推荐客户端小于 500 个的用户使用)"
+        echo -e "  2) PostgreSQL (推荐高并发客户端 / 多节点部署的用户使用)"
+        read -rp "请选择 [默认 1]: " db_choice
+        db_choice="${db_choice:-1}"
+        if [[ "$db_choice" == "2" ]]; then
+            local xui_env_file
+            xui_env_file=$(xui_env_file_path)
 
-                local xui_dsn=""
-                local pg_mode=""
-                local pg_local_installed=0
-                while [[ -z "$xui_dsn" ]]; do
-                    echo ""
-                    echo -e "  1) 在本地安装 PostgreSQL 并创建专用用户和数据库 (推荐)"
-                    echo -e "  2) 使用已有的外部 PostgreSQL 服务器 (输入 DSN)"
-                    read -rp "请选择 [默认 1]: " pg_mode
-                    pg_mode="${pg_mode:-1}"
-                    if [[ "$pg_mode" == "2" ]]; then
-                        while [[ -z "$xui_dsn" ]]; do
-                            read -rp "请输入 PostgreSQL DSN 连接串 (例如 postgres://user:pass@host:port/dbname?sslmode=disable): " xui_dsn
-                            xui_dsn="${xui_dsn// /}"
-                        done
-                        db_label="PostgreSQL (外部服务器)"
-                    else
-                        echo -e "${yellow}正在安装 PostgreSQL — 这可能需要一点时间...${plain}"
-                        local pg_cred_file
-                        pg_cred_file=$(mktemp 2> /dev/null) || pg_cred_file=$(mktemp -t x-ui-pg-creds.XXXXXXXX)
-                        if [[ -z "${pg_cred_file}" ]]; then
-                            echo -e "${red}无法创建临时凭证文件。${plain}"
-                            xui_dsn=""
-                            continue
-                        fi
-                        if xui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
-                            pg_local_installed=1
-                            if [[ -r "${pg_cred_file}" ]]; then
-                                # shellcheck disable=SC1090
-                                source "${pg_cred_file}"
-                            fi
-                            rm -f "${pg_cred_file}"
-                            db_label="PostgreSQL (${PG_USER}@${PG_HOST}:${PG_PORT}/${PG_DB})"
-                        else
-                            rm -f "${pg_cred_file}"
-                            echo ""
-                            echo -e "${red}PostgreSQL 安装失败。${plain}"
-                            echo -e "  1) 重试本地安装"
-                            echo -e "  2) 输入外部数据库 DSN"
-                            echo -e "  3) 中断安装"
-                            echo -e "  4) 回退并使用 SQLite"
-                            read -rp "请选择 [默认 1]: " pg_fail
-                            pg_fail="${pg_fail:-1}"
-                            case "$pg_fail" in
-                                2) pg_mode="2" ;;
-                                3)
-                                    echo -e "${red}安装已中止。${plain}"
-                                    exit 1
-                                    ;;
-                                4)
-                                    db_choice="1"
-                                    xui_dsn=""
-                                    break
-                                    ;;
-                                *) xui_dsn="" ;;
-                            esac
-                        fi
+            local xui_dsn=""
+            local pg_mode=""
+            local pg_local_installed=0
+            while [[ -z "$xui_dsn" ]]; do
+                echo ""
+                echo -e "  1) 在本地安装 PostgreSQL 并创建专用用户和数据库 (推荐)"
+                echo -e "  2) 使用已有的外部 PostgreSQL 服务器 (输入 DSN)"
+                read -rp "请选择 [默认 1]: " pg_mode
+                pg_mode="${pg_mode:-1}"
+                if [[ "$pg_mode" == "2" ]]; then
+                    while [[ -z "$xui_dsn" ]]; do
+                        read -rp "请输入 PostgreSQL DSN 连接串 (例如 postgres://user:pass@host:port/dbname?sslmode=disable): " xui_dsn
+                        xui_dsn="${xui_dsn// /}"
+                    done
+                    db_label="PostgreSQL (外部服务器)"
+                else
+                    echo -e "${yellow}正在安装 PostgreSQL — 这可能需要一点时间...${plain}"
+                    local pg_cred_file
+                    pg_cred_file=$(mktemp 2> /dev/null) || pg_cred_file=$(mktemp -t x-ui-pg-creds.XXXXXXXX)
+                    if [[ -z "${pg_cred_file}" ]]; then
+                        echo -e "${red}无法创建临时凭证文件。${plain}"
+                        xui_dsn=""
+                        continue
                     fi
-                done
-                if [[ -n "$xui_dsn" ]]; then
-                    install -d -m 755 "$(dirname "$xui_env_file")"
-                    umask 077
-                    cat > "$xui_env_file" << EOF
+                    if xui_dsn=$(PG_CRED_FILE="${pg_cred_file}" install_postgres_local); then
+                        pg_local_installed=1
+                        if [[ -r "${pg_cred_file}" ]]; then
+                            # shellcheck disable=SC1090
+                            source "${pg_cred_file}"
+                        fi
+                        rm -f "${pg_cred_file}"
+                        db_label="PostgreSQL (${PG_USER}@${PG_HOST}:${PG_PORT}/${PG_DB})"
+                    else
+                        rm -f "${pg_cred_file}"
+                        echo ""
+                        echo -e "${red}PostgreSQL 安装失败。${plain}"
+                        echo -e "  1) 重试本地安装"
+                        echo -e "  2) 输入外部数据库 DSN"
+                        echo -e "  3) 中断安装"
+                        echo -e "  4) 回退并使用 SQLite"
+                        read -rp "请选择 [默认 1]: " pg_fail
+                        pg_fail="${pg_fail:-1}"
+                        case "$pg_fail" in
+                            2) pg_mode="2" ;;
+                            3)
+                                echo -e "${red}安装已中止。${plain}"
+                                exit 1
+                                ;;
+                            4)
+                                db_choice="1"
+                                xui_dsn=""
+                                break
+                                ;;
+                            *) xui_dsn="" ;;
+                        esac
+                    fi
+                fi
+            done
+            if [[ -n "$xui_dsn" ]]; then
+                install -d -m 755 "$(dirname "$xui_env_file")"
+                umask 077
+                cat > "$xui_env_file" << EOF
 XUI_DB_TYPE=postgres
 XUI_DB_DSN=${xui_dsn}
 EOF
-                    chmod 600 "$xui_env_file"
-                    umask 022
-                    export XUI_DB_TYPE=postgres
-                    export XUI_DB_DSN="${xui_dsn}"
-                    ensure_pg_client || echo -e "${yellow}⚠ 无法安装 pg_dump/pg_restore。在您手动安装 postgresql-client 软件包前，面板内的数据库备份/恢复功能将不可用。${plain}"
-                fi
+                chmod 600 "$xui_env_file"
+                umask 022
+                export XUI_DB_TYPE=postgres
+                export XUI_DB_DSN="${xui_dsn}"
+                ensure_pg_client || echo -e "${yellow}⚠ 无法安装 pg_dump/pg_restore。在您手动安装 postgresql-client 软件包前，面板内的数据库备份/恢复功能将不可用。${plain}"
             fi
+        fi
 
-            read -rp "您想自定义面板端口吗？(如果不自定义，将随机生成一个端口) [y/n]: " config_confirm
-            if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
-                read -rp "请设置您的面板端口: " config_port
-                echo -e "${yellow}您的面板端口已设置为: ${config_port}${plain}"
-            else
-                local config_port=$(shuf -i 1024-62000 -n 1)
-                echo -e "${yellow}已生成随机面板端口: ${config_port}${plain}"
-            fi
-
-            ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}"
-
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     SSL 证书申请与配置 (强烈推荐)         ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}为了安全，强烈建议您配置 SSL。只有当您打算使用反向代理${plain}"
-            echo -e "${yellow}或 SSH 隧道来处理 TLS 时，才选择跳过 SSL 配置。${plain}"
-            echo -e "${yellow}Let's Encrypt 目前已同时支持域名和公网 IP 地址证书的申请！${plain}"
-            echo ""
-
-            prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
-
-            # Retrieve the API token for display
-            local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken true | grep -Eo 'apiToken: .+' | awk '{print $2}')
-
-            # Display final credentials and access information
-            echo ""
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}     面板安装成功！                       ${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${green}用户名:      ${config_username}${plain}"
-            echo -e "${green}密码:        ${config_password}${plain}"
-            echo -e "${green}面板监听端口:${config_port}${plain}"
-            echo -e "${green}网页根路径:  /${config_webBasePath}${plain}"
-            echo -e "${green}面板数据库:  ${db_label}${plain}"
-            echo -e "${green}访问链接:    ${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain}"
-            echo -e "${green}API 访问令牌: ${config_apiToken}${plain}"
-            echo -e "${green}═══════════════════════════════════════════${plain}"
-            echo -e "${yellow}⚠ 重要提示: 请妥善保管好您的以上登录凭证！${plain}"
-            if [[ "$SSL_SCHEME" == "https" ]]; then
-                echo -e "${yellow}⚠ SSL 证书已启用并成功配置！${plain}"
-            else
-                echo -e "${yellow}⚠ SSL 证书已跳过 — 当前面板通过纯 HTTP 协议提供服务。建议置于反向代理或通过 SSH 隧道访问。${plain}"
-            fi
-
-            if [[ "$db_choice" == "2" ]]; then
-                echo ""
-                echo -e "${green}PostgreSQL 备份与恢复已集成至面板中:${plain}"
-                echo -e "  访问面板导航 ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain} → 备份与恢复"
-                echo -e "${yellow}  “备份”将下载由 pg_dump 生成的 .dump 数据库文件；“恢复”则调用 pg_restore 导入该文件。${plain}"
-            fi
-
-            if [[ "$db_choice" == "2" && "$pg_local_installed" == "1" ]]; then
-                echo ""
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${green}     PostgreSQL 数据库凭证                ${plain}"
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${green}数据库名:   ${PG_DB}${plain}"
-                echo -e "${green}用户名:     ${PG_USER}${plain}"
-                echo -e "${green}密码:       ${PG_PASS}${plain}"
-                echo -e "${green}主机:       ${PG_HOST}${plain}"
-                echo -e "${green}端口:       ${PG_PORT}${plain}"
-                echo -e "${green}DSN 连接串: ${xui_dsn}${plain}"
-                echo -e "${green}环境变量文件:${xui_env_file}${plain}"
-                echo -e "${green}-------------------------------------------${plain}"
-                echo -e "${green}在服务器命令行中连接方式:${plain}"
-                echo -e "  ${blue}sudo -u postgres psql -d ${PG_DB}${plain}      (使用 postgres 超级用户身份登录)"
-                echo -e "  ${blue}PGPASSWORD='${PG_PASS}' psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DB}${plain}"
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${yellow}⚠ 面板服务将从配置文件 ${xui_env_file} 中读取该数据库凭证。${plain}"
-                echo -e "${yellow}⚠ 请妥善记录此密码，它不会在其他任何地方保存为明文。${plain}"
-                unset PG_USER PG_PASS PG_HOST PG_PORT PG_DB
-            fi
+        read -rp "您想自定义面板端口吗？(如果不自定义，将随机生成一个端口) [y/n]: " config_confirm
+        if [[ "${config_confirm}" == "y" || "${config_confirm}" == "Y" ]]; then
+            read -rp "请设置您的面板端口: " config_port
+            echo -e "${yellow}您的面板端口已设置为: ${config_port}${plain}"
         else
-            local config_webBasePath=$(gen_random_string 18)
-            echo -e "${yellow}网页根路径 (webBasePath) 为空或过短，正在随机生成一个根路径...${plain}"
-            ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
-            echo -e "${green}新生成的网页根路径为: ${config_webBasePath}${plain}"
+            local config_port=$(shuf -i 1024-62000 -n 1)
+            echo -e "${yellow}已生成随机面板端口: ${config_port}${plain}"
+        fi
 
-            # If the panel is already installed but no certificate is configured, prompt for SSL now
-            if [[ -z "${existing_cert}" ]]; then
-                echo ""
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${green}     SSL 证书申请与配置 (强烈推荐)         ${plain}"
-                echo -e "${green}═══════════════════════════════════════════${plain}"
-                echo -e "${yellow}Let's Encrypt 目前已同时支持域名和公网 IP 地址证书的申请！${plain}"
-                echo ""
-                prompt_and_setup_ssl "${existing_port}" "${config_webBasePath}" "${server_ip}"
-                echo -e "${green}访问链接:    ${SSL_SCHEME}://${SSL_HOST}:${existing_port}/${config_webBasePath}${plain}"
-            else
-                # If a cert already exists, just show the access URL
-                echo -e "${green}访问链接:    https://${server_ip}:${existing_port}/${config_webBasePath}${plain}"
-            fi
+        "${xui_folder}/x-ui" setting -username "${config_username}" -password "${config_password}" -port "${config_port}" -webBasePath "${config_webBasePath}" || return 1
+        panel_settings=$("${xui_folder}/x-ui" setting -show true) || return 1
+        if [[ $(read_panel_setting "$panel_settings" hasDefaultCredential '使用默认初始凭据') != false ||
+              $(read_panel_setting "$panel_settings" port '面板端口 (port)') != "$config_port" ||
+              $(read_panel_setting "$panel_settings" webBasePath '面板根路径 (webBasePath)') != "/${config_webBasePath}/" ]]; then
+            LOGE "面板账号、端口或根路径写入失败。"
+            return 1
+        fi
+
+        echo ""
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}     SSL 证书申请与配置 (强烈推荐)         ${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${yellow}为了安全，强烈建议您配置 SSL。只有当您打算使用反向代理${plain}"
+        echo -e "${yellow}或 SSH 隧道来处理 TLS 时，才选择跳过 SSL 配置。${plain}"
+        echo -e "${yellow}Let's Encrypt 目前已同时支持域名和公网 IP 地址证书的申请！${plain}"
+        echo ""
+
+        prompt_and_setup_ssl "${config_port}" "${config_webBasePath}" "${server_ip}"
+
+        # Retrieve the API token for display
+        local config_apiToken=$(${xui_folder}/x-ui setting -getApiToken true | grep -Eo 'apiToken: .+' | awk '{print $2}')
+
+        # Display final credentials and access information
+        echo ""
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}     面板安装成功！                       ${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${green}用户名:      ${config_username}${plain}"
+        echo -e "${green}密码:        ${config_password}${plain}"
+        echo -e "${green}面板监听端口:${config_port}${plain}"
+        echo -e "${green}网页根路径:  /${config_webBasePath}${plain}"
+        echo -e "${green}面板数据库:  ${db_label}${plain}"
+        echo -e "${green}访问链接:    ${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain}"
+        echo -e "${green}API 访问令牌: ${config_apiToken}${plain}"
+        echo -e "${green}═══════════════════════════════════════════${plain}"
+        echo -e "${yellow}⚠ 重要提示: 请妥善保管好您的以上登录凭证！${plain}"
+        if [[ "$SSL_SCHEME" == "https" ]]; then
+            echo -e "${yellow}⚠ SSL 证书已启用并成功配置！${plain}"
+        else
+            echo -e "${yellow}⚠ SSL 证书已跳过 — 当前面板通过纯 HTTP 协议提供服务。建议置于反向代理或通过 SSH 隧道访问。${plain}"
+        fi
+
+        if [[ "$db_choice" == "2" ]]; then
+            echo ""
+            echo -e "${green}PostgreSQL 备份与恢复已集成至面板中:${plain}"
+            echo -e "  访问面板导航 ${blue}${SSL_SCHEME}://${SSL_HOST}:${config_port}/${config_webBasePath}${plain} → 备份与恢复"
+            echo -e "${yellow}  “备份”将下载由 pg_dump 生成的 .dump 数据库文件；“恢复”则调用 pg_restore 导入该文件。${plain}"
+        fi
+
+        if [[ "$db_choice" == "2" && "$pg_local_installed" == "1" ]]; then
+            echo ""
+            echo -e "${green}═══════════════════════════════════════════${plain}"
+            echo -e "${green}     PostgreSQL 数据库凭证                ${plain}"
+            echo -e "${green}═══════════════════════════════════════════${plain}"
+            echo -e "${green}数据库名:   ${PG_DB}${plain}"
+            echo -e "${green}用户名:     ${PG_USER}${plain}"
+            echo -e "${green}密码:       ${PG_PASS}${plain}"
+            echo -e "${green}主机:       ${PG_HOST}${plain}"
+            echo -e "${green}端口:       ${PG_PORT}${plain}"
+            echo -e "${green}DSN 连接串: ${xui_dsn}${plain}"
+            echo -e "${green}环境变量文件:${xui_env_file}${plain}"
+            echo -e "${green}-------------------------------------------${plain}"
+            echo -e "${green}在服务器命令行中连接方式:${plain}"
+            echo -e "  ${blue}sudo -u postgres psql -d ${PG_DB}${plain}      (使用 postgres 超级用户身份登录)"
+            echo -e "  ${blue}PGPASSWORD='${PG_PASS}' psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DB}${plain}"
+            echo -e "${green}═══════════════════════════════════════════${plain}"
+            echo -e "${yellow}⚠ 面板服务将从配置文件 ${xui_env_file} 中读取该数据库凭证。${plain}"
+            echo -e "${yellow}⚠ 请妥善记录此密码，它不会在其他任何地方保存为明文。${plain}"
+            unset PG_USER PG_PASS PG_HOST PG_PORT PG_DB
         fi
     else
-        if [[ "$existing_hasDefaultCredential" == "true" ]]; then
-            local config_username=$(gen_random_string 10)
-            local config_password=$(gen_random_string 10)
-
-            echo -e "${yellow}检测到您正在使用默认账号密码。为了安全，必须进行修改...${plain}"
-            ${xui_folder}/x-ui setting -username "${config_username}" -password "${config_password}"
-            echo -e "已为您生成新的随机登录凭证:"
-            echo -e "###############################################"
-            echo -e "${green}用户名:   ${config_username}${plain}"
-            echo -e "${green}密码:     ${config_password}${plain}"
-            echo -e "###############################################"
-        else
-            echo -e "${green}您的用户名、密码和网页根路径配置配置正常。${plain}"
-        fi
-
+        echo -e "${green}沿用现有的面板账号、端口和根路径。${plain}"
         # Existing install: if no cert configured, prompt user for SSL setup
-        # Properly detect empty cert by checking if cert: line exists and has content after it
-        existing_cert=$(${xui_folder}/x-ui setting -getCert true | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
         if [[ -z "$existing_cert" ]]; then
             echo ""
             echo -e "${green}═══════════════════════════════════════════${plain}"
@@ -1487,6 +1486,11 @@ install_x-ui() {
         fi
     fi
 
+    local existing_installation=false
+    if [[ -f "${xui_service}/x-ui.service" || -f /etc/init.d/x-ui ]]; then
+        existing_installation=true
+    fi
+
     # Keep existing bundled or custom GeoSite files outside the directory being replaced.
     local media_geo_backup="" media_geo_filename
     if [[ -e ${xui_folder}/ ]]; then
@@ -1503,7 +1507,10 @@ install_x-ui() {
                 cp -a -- "${xui_folder}/bin/${media_geo_filename}" "${media_geo_backup}/" || return 1
             fi
         done
-        rm "${xui_folder}/" -rf
+        # Remove the previous program files while retaining any database stored under xui_folder.
+        rm -f -- "${xui_folder}"/x-ui "${xui_folder}"/x-ui.sh \
+            "${xui_folder}"/x-ui.service{,.debian,.arch,.rhel} \
+            "${xui_folder}"/bin/xray-linux-* || return 1
     fi
 
     # Extract resources and set permissions
@@ -1555,7 +1562,7 @@ install_x-ui() {
     chmod +x ./x-ui.sh > /dev/null 2>&1 || true
 
     mkdir -p /var/log/x-ui
-    config_after_install
+    config_after_install "$existing_installation" || return 1
 
     # Etckeeper compatibility
     if [ -d "/etc/.git" ]; then

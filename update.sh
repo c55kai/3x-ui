@@ -231,13 +231,6 @@ start_occupying_services() {
     done
 }
 
-gen_random_string() {
-    local length="$1"
-    openssl rand -base64 $((length * 2)) \
-        | tr -dc 'a-zA-Z0-9' \
-        | head -c "$length"
-}
-
 xui_env_file_path() {
     case "${release}" in
         ubuntu | debian | armbian)
@@ -531,10 +524,24 @@ setup_ip_certificate() {
     return 0
 }
 
+read_panel_setting() {
+    local settings="$1" english_label="$2" chinese_label="$3"
+    awk -F: -v english="$english_label" -v chinese="$chinese_label" '
+        $1 == english || $1 == chinese {
+            sub(/^[^:]*:[[:blank:]]*/, "")
+            print
+            exit
+        }
+    ' <<< "$settings"
+}
+
 # Comprehensive manual SSL certificate issuance via acme.sh
 ssl_cert_issue() {
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep 'webBasePath:' | awk -F': ' '{print $2}' | tr -d '[:space:]' | sed 's#^/##')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep 'port:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
+    local panel_settings existing_webBasePath existing_port
+    panel_settings=$("${xui_folder}/x-ui" setting -show true) || return 1
+    existing_webBasePath=$(read_panel_setting "$panel_settings" webBasePath '面板根路径 (webBasePath)')
+    existing_webBasePath="${existing_webBasePath#/}"
+    existing_port=$(read_panel_setting "$panel_settings" port '面板端口 (port)')
 
     # check for acme.sh first
     if ! command -v ~/.acme.sh/acme.sh &> /dev/null; then
@@ -991,14 +998,20 @@ prompt_and_setup_ssl() {
 }
 
 config_after_update() {
+    local panel_settings existing_port existing_webBasePath
+    panel_settings=$("${xui_folder}/x-ui" setting -show true) || return 1
     echo -e "${yellow}x-ui 设置状态:${plain}"
-    ${xui_folder}/x-ui setting -show true
-    ${xui_folder}/x-ui migrate
+    printf '%s\n' "$panel_settings"
+    ${xui_folder}/x-ui migrate || return 1
 
-    # Properly detect empty cert by checking if cert: line exists and has content after it
     local existing_cert=$(${xui_folder}/x-ui setting -getCert true 2> /dev/null | grep 'cert:' | awk -F': ' '{print $2}' | tr -d '[:space:]')
-    local existing_port=$(${xui_folder}/x-ui setting -show true | grep -Eo 'port: .+' | awk '{print $2}')
-    local existing_webBasePath=$(${xui_folder}/x-ui setting -show true | grep -Eo 'webBasePath: .+' | awk '{print $2}' | sed 's#^/##')
+    existing_port=$(read_panel_setting "$panel_settings" port '面板端口 (port)')
+    existing_webBasePath=$(read_panel_setting "$panel_settings" webBasePath '面板根路径 (webBasePath)')
+    if [[ ! "$existing_port" =~ ^[0-9]+$ || "$existing_webBasePath" != /* ]]; then
+        LOGE "无法读取面板的端口或根路径。"
+        return 1
+    fi
+    existing_webBasePath="${existing_webBasePath#/}"
 
     # Get server IP
     local URL_lists=(
@@ -1030,15 +1043,6 @@ config_after_update() {
                 server_ip=""
             fi
         done
-    fi
-
-    # Handle missing/short webBasePath
-    if [[ ${#existing_webBasePath} -lt 4 ]]; then
-        echo -e "${yellow}Web 根路径 (WebBasePath) 缺失或太短。正在生成新的路径...${plain}"
-        local config_webBasePath=$(gen_random_string 18)
-        ${xui_folder}/x-ui setting -webBasePath "${config_webBasePath}"
-        existing_webBasePath="${config_webBasePath}"
-        echo -e "${green}新的 Web 根路径: ${config_webBasePath}${plain}"
     fi
 
     # Check and prompt for SSL if missing
@@ -1379,7 +1383,7 @@ update_x-ui() {
         systemctl start x-ui > /dev/null 2>&1
     fi
 
-    config_after_update
+    config_after_update || return 1
 
     echo -e "${green}x-ui ${tag_version}${plain} 更新完成，现已启动运行..."
     echo -e ""
