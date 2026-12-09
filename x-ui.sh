@@ -279,8 +279,8 @@ legacy_version() {
     [[ -z "$tag_version" ]] && tag_version="3.8.5"
     [[ "$tag_version" =~ ^v ]] || tag_version="v$tag_version"
 
-    read -rp "请输入要搭配的 Xray 核心版本 [默认 v26.6.27]: " xray_version
-    [[ -z "$xray_version" ]] && xray_version="v26.6.27"
+    read -rp "请输入要搭配的 Xray 核心版本 [默认 v26.9.9]: " xray_version
+    [[ -z "$xray_version" ]] && xray_version="v26.9.9"
     [[ "$xray_version" =~ ^v ]] || xray_version="v$xray_version"
 
     echo "正在下载并安装面板版本 $tag_version (Xray 核心: $xray_version)..."

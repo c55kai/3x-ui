@@ -31,6 +31,42 @@ _fail() {
     exit 2
 }
 
+# Records this run's outcome for the panel's web updater to poll, since it
+# launches this script detached and has no other way to learn whether it
+# finished. Written to a fixed path outside XUI_MAIN_FOLDER so it survives
+# the update regardless of what happens to that folder. The EXIT trap below
+# covers every exit path in this file, including the bare `exit 1`/`exit 2`
+# calls that don't go through _fail.
+xui_update_run_id="${XUI_UPDATE_RUN_ID:-0}"
+[[ "${xui_update_run_id}" =~ ^[0-9]+$ ]] || xui_update_run_id="0"
+xui_update_status_file="${XUI_UPDATE_STATUS_FILE:-/etc/x-ui/update-status.json}"
+
+_write_update_status() {
+    local state="$1"
+    local exit_code="$2"
+    local status_dir
+    status_dir="$(dirname "${xui_update_status_file}")"
+    mkdir -p "${status_dir}" > /dev/null 2>&1
+    local tmp_file="${xui_update_status_file}.tmp.$$"
+    printf '{"runId":"%s","state":"%s","exitCode":%s,"finishedAt":%s}\n' \
+        "${xui_update_run_id}" "${state}" "${exit_code}" "$(date +%s)" > "${tmp_file}" 2> /dev/null
+    mv -f "${tmp_file}" "${xui_update_status_file}" > /dev/null 2>&1
+}
+
+_report_update_exit() {
+    local code=$?
+    if [[ "${code}" -eq 0 ]]; then
+        _write_update_status "success" "0"
+    else
+        _write_update_status "failed" "${code}"
+    fi
+}
+if [[ "$xui_update_run_id" != 0 ]]; then
+    trap _report_update_exit EXIT
+fi
+trap 'exit 143' TERM
+trap 'exit 130' INT
+
 # check root
 [[ $EUID -ne 0 ]] && _fail "FATAL ERROR: Please run this script with root privilege."
 
@@ -1011,6 +1047,10 @@ config_after_update() {
         LOGE "无法读取面板的端口或根路径。"
         return 1
     fi
+    if [[ -n "${XUI_UPDATE_TAG:-}" ]]; then
+        # The panel runs this update without a terminal. Keep its TLS and bind settings.
+        return 0
+    fi
     existing_webBasePath="${existing_webBasePath#/}"
 
     # Get server IP
@@ -1084,7 +1124,7 @@ config_after_update() {
 
 setup_xray_core() {
     local target_xray_version="$1"
-    [[ -z "$target_xray_version" ]] && target_xray_version="v26.6.27"
+    [[ -z "$target_xray_version" ]] && target_xray_version="v26.9.9"
     [[ "$target_xray_version" =~ ^v ]] || target_xray_version="v${target_xray_version}"
 
     local xray_bin="bin/xray-linux-$(arch)"
@@ -1163,7 +1203,13 @@ update_x-ui() {
     local tag_version=""
     local xray_version=""
 
-    if [ $# == 0 ]; then
+    if [[ -n "${XUI_UPDATE_TAG:-}" ]]; then
+        tag_version="$XUI_UPDATE_TAG"
+        xray_version="v26.9.9"
+        if [[ ! "$tag_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][[:alnum:].-]+)?$ && "$tag_version" != "dev-latest" ]]; then
+            _fail "错误: 无效的更新版本"
+        fi
+    elif [ $# == 0 ]; then
         echo ""
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${green}       x-ui 面板及 Xray 核心更新设置        ${plain}"
@@ -1173,8 +1219,8 @@ update_x-ui() {
         [[ "${input_version}" =~ ^v ]] || input_version="v${input_version}"
         tag_version="${input_version}"
 
-        read -rp "请输入要更新的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
-        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
+        read -rp "请输入要更新的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
+        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
         [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
         xray_version="${input_xray_version}"
     else
@@ -1185,8 +1231,8 @@ update_x-ui() {
             xray_version=$2
             [[ "${xray_version}" =~ ^v ]] || xray_version="v${xray_version}"
         else
-            read -rp "请输入要更新的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
-            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
+            read -rp "请输入要更新的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
+            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
             [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
             xray_version="${input_xray_version}"
         fi

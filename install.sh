@@ -1356,7 +1356,7 @@ EOF
 
 setup_xray_core() {
     local target_xray_version="$1"
-    [[ -z "$target_xray_version" ]] && target_xray_version="v26.6.27"
+    [[ -z "$target_xray_version" ]] && target_xray_version="v26.9.9"
     [[ "$target_xray_version" =~ ^v ]] || target_xray_version="v${target_xray_version}"
 
     local xray_bin="bin/xray-linux-$(arch)"
@@ -1438,8 +1438,8 @@ install_x-ui() {
         [[ "${input_version}" =~ ^v ]] || input_version="v${input_version}"
         tag_version="${input_version}"
 
-        read -rp "请输入要安装的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
-        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
+        read -rp "请输入要安装的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
+        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
         [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
         xray_version="${input_xray_version}"
     else
@@ -1450,8 +1450,8 @@ install_x-ui() {
             xray_version=$2
             [[ "${xray_version}" =~ ^v ]] || xray_version="v${xray_version}"
         else
-            read -rp "请输入要安装的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
-            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
+            read -rp "请输入要安装的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
+            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
             [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
             xray_version="${input_xray_version}"
         fi
