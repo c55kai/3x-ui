@@ -105,6 +105,21 @@ curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.co
 ```
 > **提示**：也可以在终端直接执行 `x-ui update-all-geofiles` 一键更新包括 `geosite_myai.dat` 与 `geosite_ping.dat` 在内的全部规则文件。
 
+#### (3) 国外流媒体与社交分流
+
+本项目的 Linux 和 Windows 发布包各带两份规则文件。面板的 **Xray 路由 → 域名 → GeoSite** 可以插入下面任一规则。分别创建路由并选择出站，放在可能先命中的通用代理规则前。
+
+| 规则 | 示例 |
+| --- | --- |
+| `ext:geosite_streaming.dat:streaming` | YouTube、Netflix、TikTok、Disney+、Twitch、Spotify |
+| `ext:geosite_social.dat:social` | Telegram、Instagram、Facebook、X、Reddit、Discord、WhatsApp |
+
+可以在面板的 Geo 更新列表分别更新，Linux 也可运行 `x-ui update-geofile geosite_streaming.dat` 或 `x-ui update-geofile geosite_social.dat`。Telegram 规则匹配域名。
+
+现有 Linux 安装默认使用上游包。选择本项目包时，为安装或更新脚本设置 `XUI_PANEL_RELEASE_REPO=lgdglgc/3x-ui`，并传入本项目已经发布的面板版本。后续更新会识别这个发布渠道。
+
+规则维护时，在仓库根目录运行 `go run ./tools/build-media-geosite`，即可从固定版本的三份 GeoSite 与四份 MetaCubeX 域名清单重新生成两份文件。
+
 ### 5. 终端呼出管理菜单
 安装或修复后，在终端随时输入以下命令即可打开控制面板菜单：
 ```bash
