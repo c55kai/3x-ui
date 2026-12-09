@@ -1,0 +1,50 @@
+// Package mediageo identifies the media GeoSite libraries managed by 3X-UI.
+package mediageo
+
+import (
+	"bytes"
+	"fmt"
+
+	"github.com/xtls/xray-core/app/router"
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/proto"
+)
+
+const (
+	Streaming = "geosite_streaming.dat"
+	Social    = "geosite_social.dat"
+)
+
+var ownerMarker = protowire.AppendString(
+	protowire.AppendTag(nil, 50000, protowire.BytesType), "lgdglgc/3x-ui media geosite")
+
+func Tag(file string) string {
+	switch file {
+	case Streaming:
+		return "STREAMING"
+	case Social:
+		return "SOCIAL"
+	default:
+		return ""
+	}
+}
+
+func Encode(file string, domains []*router.Domain) ([]byte, error) {
+	tag := Tag(file)
+	if tag == "" || len(domains) == 0 {
+		return nil, fmt.Errorf("unknown or empty media GeoSite %q", file)
+	}
+	list := &router.GeoSiteList{Entry: []*router.GeoSite{{CountryCode: tag, Domain: domains}}}
+	// The owner is stored in the same file as the data. Xray and other
+	// protobuf readers ignore the unknown field.
+	list.ProtoReflect().SetUnknown(ownerMarker)
+	return proto.MarshalOptions{Deterministic: true}.Marshal(list)
+}
+
+func IsManaged(file string, data []byte) bool {
+	var list router.GeoSiteList
+	return Tag(file) != "" && proto.Unmarshal(data, &list) == nil &&
+		bytes.Equal(list.ProtoReflect().GetUnknown(), ownerMarker) &&
+		len(list.Entry) == 1 && list.Entry[0].CountryCode == Tag(file) &&
+		len(list.Entry[0].Domain) > 0
+}
