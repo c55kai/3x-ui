@@ -1188,15 +1188,27 @@ update_x-ui() {
         fi
     fi
 
-    echo -e "${green}正在从官方上游 Release 源下载 x-ui 面板版本: ${tag_version}...${plain}"
+    local panel_repo="${XUI_PANEL_RELEASE_REPO}"
+    if [[ -z "${panel_repo}" ]]; then
+        if [[ -f "${xui_folder}/geodata/geosite_streaming.dat" && -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
+            panel_repo="lgdglgc/3x-ui"
+        else
+            panel_repo="MHSanaei/3x-ui"
+        fi
+    fi
+    case "${panel_repo}" in
+        MHSanaei/3x-ui|lgdglgc/3x-ui) ;;
+        *) _fail "不支持的面板发布源: ${panel_repo}" ;;
+    esac
 
-    local url="https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
+    echo -e "${green}正在从 ${panel_repo} 下载 x-ui 面板版本: ${tag_version}...${plain}"
+    local url="https://github.com/${panel_repo}/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
     ${curl_bin} -fLRo ${xui_folder}-linux-$(arch).tar.gz ${url} 2> /dev/null
     if [[ $? -ne 0 ]]; then
         echo -e "${yellow}尝试使用 IPv4 下载...${plain}"
         ${curl_bin} -4fLRo ${xui_folder}-linux-$(arch).tar.gz ${url} 2> /dev/null
         if [[ $? -ne 0 ]]; then
-            _fail "错误: 下载 x-ui ${tag_version} 失败，请确保官方 Release 存在该版本且服务器可以正常访问网络"
+            _fail "错误: 下载 x-ui ${tag_version} 失败，请检查 ${panel_repo} 是否已发布该版本及网络连接"
         fi
     fi
 
@@ -1243,10 +1255,15 @@ update_x-ui() {
     fi
 
     echo -e "${green}正在安装新版本的 x-ui...${plain}"
-    tar zxvf x-ui-linux-$(arch).tar.gz > /dev/null 2>&1
+    if ! tar zxvf x-ui-linux-$(arch).tar.gz > /dev/null 2>&1; then
+        _fail "错误: 解压 x-ui 安装包失败"
+    fi
     rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
     cd x-ui > /dev/null 2>&1
     chmod +x x-ui > /dev/null 2>&1
+    if [[ "${panel_repo}" == "MHSanaei/3x-ui" ]]; then
+        rm -f geodata/geosite_streaming.dat geodata/geosite_social.dat
+    fi
 
     # Check the system's architecture and rename the file accordingly
     if [[ $(arch) == "armv5" || $(arch) == "armv6" || $(arch) == "armv7" ]]; then
@@ -1405,4 +1422,4 @@ update_x-ui() {
 
 echo -e "${green}正在执行更新流程...${plain}"
 install_base
-update_x-ui $1
+update_x-ui "$@"

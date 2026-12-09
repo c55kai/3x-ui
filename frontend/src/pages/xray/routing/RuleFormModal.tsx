@@ -53,6 +53,10 @@ const initialForm = (): FormState => ({
 });
 
 const NETWORKS = ['', 'TCP', 'UDP', 'TCP,UDP'];
+const MEDIA_GEOSITES = [
+  { label: 'geosite_streaming.dat', value: 'ext:geosite_streaming.dat:streaming' },
+  { label: 'geosite_social.dat', value: 'ext:geosite_social.dat:social' },
+];
 const PROTOCOLS = ['http', 'tls', 'bittorrent', 'quic'];
 
 function csv(value: string): string[] {
@@ -251,7 +255,18 @@ export default function RuleFormModal({
             </Tooltip>
           }
         >
-          <Input value={form.domain} onChange={(e) => update('domain', e.target.value)} placeholder="google.com, geosite:cn" />
+          <Space.Compact block>
+            <Input value={form.domain} onChange={(e) => update('domain', e.target.value)} placeholder="google.com, geosite:cn" />
+            <Select<string>
+              aria-label="GeoSite"
+              placeholder="GeoSite"
+              value={null}
+              popupMatchSelectWidth={false}
+              style={{ minWidth: 105 }}
+              options={MEDIA_GEOSITES}
+              onSelect={(value) => update('domain', [...new Set([...csv(form.domain), value])].join(', '))}
+            />
+          </Space.Compact>
         </Form.Item>
 
         <Form.Item

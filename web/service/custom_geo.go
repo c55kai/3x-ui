@@ -19,6 +19,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/database/model"
 	"github.com/mhsanaei/3x-ui/v3/logger"
 	"github.com/mhsanaei/3x-ui/v3/util/netsafe"
+	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
 )
 
 const (
@@ -481,6 +482,9 @@ func (s *CustomGeoService) Create(r *model.CustomGeoResource) error {
 	if err := s.validateAlias(r.Alias); err != nil {
 		return err
 	}
+	if r.Type == customGeoTypeGeosite && mediageo.Tag(s.fileNameFor(r.Type, r.Alias)) != "" {
+		return ErrCustomGeoAliasReserved
+	}
 	sanitizedURL, err := s.sanitizeURL(r.Url)
 	if err != nil {
 		return err
@@ -533,6 +537,9 @@ func (s *CustomGeoService) Update(id int, r *model.CustomGeoResource) error {
 	}
 	r.Url = sanitizedURL
 	if cur.Type != r.Type || cur.Alias != r.Alias {
+		if r.Type == customGeoTypeGeosite && mediageo.Tag(s.fileNameFor(r.Type, r.Alias)) != "" {
+			return ErrCustomGeoAliasReserved
+		}
 		var cnt int64
 		database.GetDB().Model(&model.CustomGeoResource{}).
 			Where("geo_type = ? AND alias = ? AND id <> ?", r.Type, r.Alias, id).

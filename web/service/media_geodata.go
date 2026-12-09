@@ -1,0 +1,145 @@
+package service
+
+import (
+	_ "embed"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/mhsanaei/3x-ui/v3/config"
+	"github.com/mhsanaei/3x-ui/v3/database"
+	"github.com/mhsanaei/3x-ui/v3/database/model"
+	"github.com/mhsanaei/3x-ui/v3/logger"
+	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
+)
+
+//go:embed geosite_streaming.dat
+var embeddedStreaming []byte
+
+//go:embed geosite_social.dat
+var embeddedSocial []byte
+
+const mediaGeositeURL = "https://raw.githubusercontent.com/lgdglgc/3x-ui/main/web/service/"
+
+func ensureMediaGeofiles() {
+	for _, filename := range []string{mediageo.Streaming, mediageo.Social} {
+		if err := withMediaGeofile(filename, func(dest string, present bool) error {
+			if present {
+				return nil
+			}
+			data := embeddedStreaming
+			if filename == mediageo.Social {
+				data = embeddedSocial
+			}
+			return writeMediaGeofile(dest, data, false)
+		}); err != nil {
+			logger.Warning("install media GeoSite:", err)
+		}
+	}
+}
+
+// UpdateMediaGeofile is also used by the management CLI, where the panel
+// binary cannot restart the running instance itself.
+func (s *ServerService) UpdateMediaGeofile(filename string) error {
+	if mediageo.Tag(filename) == "" {
+		return fmt.Errorf("unknown media GeoSite %q", filename)
+	}
+	client := s.settingService.NewProxiedHTTPClient(30 * time.Second)
+	return withMediaGeofile(filename, func(_ string, _ bool) error {
+		data, err := downloadMediaGeofile(client, mediaGeositeURL+filename, filename)
+		if err != nil {
+			return err
+		}
+		return withMediaGeofile(filename, func(dest string, present bool) error {
+			return writeMediaGeofile(dest, data, present)
+		})
+	})
+}
+
+func withMediaGeofile(filename string, update func(dest string, present bool) error) error {
+	alias := strings.TrimSuffix(strings.TrimPrefix(filename, "geosite_"), ".dat")
+	dest := filepath.Join(config.GetBinFolderPath(), filename)
+	var registered int64
+	if err := database.GetDB().Model(&model.CustomGeoResource{}).
+		Where("geo_type = ? AND LOWER(alias) = ?", customGeoTypeGeosite, alias).Count(&registered).Error; err != nil {
+		return fmt.Errorf("check custom GeoSite %s: %w", filename, err)
+	}
+	if registered > 0 {
+		return fmt.Errorf("%s is registered as a custom GeoSite; existing file preserved", filename)
+	}
+	info, err := os.Lstat(dest)
+	if os.IsNotExist(err) {
+		return update(dest, false)
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("%s already exists and is not a regular file; existing file preserved", dest)
+	}
+	data, err := os.ReadFile(dest)
+	if err != nil {
+		return err
+	}
+	if !mediageo.IsManaged(filename, data) {
+		return fmt.Errorf("%s already exists as an unmanaged GeoSite; existing file preserved", dest)
+	}
+	return update(dest, true)
+}
+
+func downloadMediaGeofile(client *http.Client, url, filename string) ([]byte, error) {
+	resp, err := client.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("download %s: %s", url, resp.Status)
+	}
+	const maxMediaGeositeSize = 4 << 20
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxMediaGeositeSize+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > maxMediaGeositeSize || !mediageo.IsManaged(filename, data) {
+		return nil, fmt.Errorf("invalid media GeoSite from %s", url)
+	}
+	return data, nil
+}
+
+func writeMediaGeofile(dest string, data []byte, replace bool) error {
+	dir := filepath.Dir(dest)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(dir, ".media-geosite-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Chmod(0644); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	if !replace {
+		// A concurrent installer or a manually added file wins if it is
+		// already at the destination.
+		if err := os.Link(file.Name(), dest); os.IsExist(err) {
+			return fmt.Errorf("%s appeared during installation; existing file preserved", dest)
+		} else {
+			return err
+		}
+	}
+	return os.Rename(file.Name(), dest)
+}

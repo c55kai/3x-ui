@@ -20,6 +20,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/web"
 	"github.com/mhsanaei/3x-ui/v3/web/global"
 	"github.com/mhsanaei/3x-ui/v3/web/service"
+	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
 
 	"github.com/joho/godotenv"
 	"github.com/op/go-logging"
@@ -513,6 +514,7 @@ func main() {
 		fmt.Println("    run            运行 Web 面板服务")
 		fmt.Println("    migrate        从旧版或其他 x-ui 迁移数据")
 		fmt.Println("    migrate-db     将 SQLite 数据库迁移至 PostgreSQL 数据库")
+		fmt.Println("    update-geofile 更新流媒体或社交 GeoSite 文件")
 		fmt.Println("    setting        查看或修改面板配置")
 	}
 
@@ -532,6 +534,19 @@ func main() {
 		runWebServer()
 	case "migrate":
 		migrateDb()
+	case "update-geofile":
+		if len(os.Args) != 3 || mediageo.Tag(os.Args[2]) == "" {
+			fmt.Fprintln(os.Stderr, "用法: x-ui update-geofile <geosite_streaming.dat|geosite_social.dat>")
+			os.Exit(2)
+		}
+		if err := database.InitDB(config.GetDBPath()); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if err := (&service.ServerService{}).UpdateMediaGeofile(os.Args[2]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	case "migrate-db":
 		if err := migrateDbCmd.Parse(os.Args[2:]); err != nil {
 			fmt.Println(err)

@@ -277,11 +277,8 @@ legacy_version() {
     [[ -z "$xray_version" ]] && xray_version="v26.6.27"
     [[ "$xray_version" =~ ^v ]] || xray_version="v$xray_version"
 
-    # Use the entered panel version and xray version in the download link
-    install_command="bash <(curl -Ls "https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh") $tag_version $xray_version"
-
     echo "正在下载并安装面板版本 $tag_version (Xray 核心: $xray_version)..."
-    eval $install_command
+    XUI_PANEL_RELEASE_REPO=MHSanaei/3x-ui bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh) "${tag_version}" "${xray_version}"
 }
 
 # Function to handle the deletion of the script file
@@ -1773,6 +1770,13 @@ update_all_geofiles() {
     update_geofiles "RU"
     update_geofiles "MYAI"
     update_geofiles "PING"
+    if [[ ! -f "${xui_folder}/geodata/geosite_streaming.dat" || ! -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
+        return 0
+    fi
+    local media_geo_status=0
+    update_geofiles "STREAMING" || media_geo_status=1
+    update_geofiles "SOCIAL" || media_geo_status=1
+    return "${media_geo_status}"
 }
 
 update_geofiles() {
@@ -1799,6 +1803,22 @@ update_geofiles() {
                 https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat
             return 0
             ;;
+        "STREAMING")
+            if [[ ! -f "${xui_folder}/geodata/geosite_streaming.dat" ]]; then
+                echo "独立流媒体 GeoSite 更新需要本项目的发布包。"
+                return 1
+            fi
+            (cd "${xui_folder}" && ./x-ui update-geofile geosite_streaming.dat)
+            return $?
+            ;;
+        "SOCIAL")
+            if [[ ! -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
+                echo "独立社交 GeoSite 更新需要本项目的发布包。"
+                return 1
+            fi
+            (cd "${xui_folder}" && ./x-ui update-geofile geosite_social.dat)
+            return $?
+            ;;
     esac
     for dat in "${dat_files[@]}"; do
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
@@ -1814,9 +1834,11 @@ update_geo() {
     echo -e "${green}\t3.${plain} 俄罗斯地区规则库 runetfreedom (geoip_RU.dat, geosite_RU.dat)"
     echo -e "${green}\t4.${plain} AI 专属分流规则库 MyAI (geosite_myai.dat)"
     echo -e "${green}\t5.${plain} 纯 IP 质量/欺诈分/Ping 诊断库 (geosite_ping.dat)"
-    echo -e "${green}\t6.${plain} 更新全部规则库 (包含 MyAI、Ping 及所有规则)"
+    echo -e "${green}\t6.${plain} 更新全部规则库"
+    echo -e "${green}\t7.${plain} 国外流媒体规则库 (geosite_streaming.dat)"
+    echo -e "${green}\t8.${plain} 国外社交规则库 (geosite_social.dat)"
     echo -e "${green}\t0.${plain} 返回主菜单"
-    read -rp "请输入选项序号 [0-6]: " choice
+    read -rp "请输入选项序号 [0-8]: " choice
 
     case "$choice" in
         0)
@@ -1848,9 +1870,16 @@ update_geo() {
             restart
             ;;
         6)
-            update_all_geofiles
-            echo -e "${green}所有 Geo 资源文件已成功更新！${plain}"
+            if update_all_geofiles; then
+                echo -e "${green}所有 Geo 资源文件已成功更新！${plain}"
+            fi
             restart
+            ;;
+        7)
+            update_geofiles "STREAMING" && restart
+            ;;
+        8)
+            update_geofiles "SOCIAL" && restart
             ;;
         *)
             echo -e "${red}无效选项，请输入有效序号。${plain}\n"
@@ -3658,6 +3687,7 @@ show_usage() {
 │  ${blue}x-ui banlog${plain}                - 查看 Fail2ban 封禁日志           │
 │  ${blue}x-ui update${plain}                - 更新 x-ui 面板                   │
 │  ${blue}x-ui update-all-geofiles${plain}   - 更新所有 Geo 资源文件            │
+│  ${blue}x-ui update-geofile 文件名${plain} - 更新流媒体或社交 GeoSite          │
 │  ${blue}x-ui bbr${plain}                  - BBR 网络加速与内核管理            │
 │  ${blue}x-ui legacy${plain}                - 切换历史版本                     │
 │  ${blue}x-ui install${plain}               - 安装 x-ui 面板                   │
@@ -3848,7 +3878,19 @@ if [[ $# > 0 ]]; then
             bbr_menu
             ;;
         "update-all-geofiles")
-            check_install 0 && update_all_geofiles 0 && restart 0
+            if check_install 0; then
+                update_all_geofiles
+                geo_update_status=$?
+                restart 0 || exit $?
+                exit "${geo_update_status}"
+            fi
+            ;;
+        "update-geofile")
+            case "$2" in
+                geosite_streaming.dat) check_install 0 && update_geofiles "STREAMING" && restart 0 ;;
+                geosite_social.dat) check_install 0 && update_geofiles "SOCIAL" && restart 0 ;;
+                *) echo "用法: x-ui update-geofile <geosite_streaming.dat|geosite_social.dat>"; exit 2 ;;
+            esac
             ;;
         *) show_usage ;;
     esac

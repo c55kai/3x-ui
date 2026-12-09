@@ -9,6 +9,8 @@ on:
       - "v*.*.*"
     paths:
       - "**.go"
+      - "web/service/geosite_streaming.dat"
+      - "web/service/geosite_social.dat"
       - "go.mod"
       - "go.sum"
       - "**.sh"
@@ -19,6 +21,8 @@ on:
   pull_request:
     paths:
       - "**.go"
+      - "web/service/geosite_streaming.dat"
+      - "web/service/geosite_social.dat"
       - "go.mod"
       - "go.sum"
       - "**.sh"
@@ -150,6 +154,8 @@ jobs:
           wget -q -O geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
           wget -q -O geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
           cp ../../geosite_myai.dat .
+          mkdir -p ../geodata
+          cp ../../web/service/geosite_{streaming,social}.dat ../geodata/
           mv xray xray-linux-${{ matrix.platform }}
           cd ../..
 
@@ -258,6 +264,8 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat" -OutFile "geosite_IR.dat"
           Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip_RU.dat"
           Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite_RU.dat"
+          New-Item -ItemType Directory -Path ..\geodata
+          Copy-Item -Path ..\..\web\service\geosite_streaming.dat, ..\..\web\service\geosite_social.dat -Destination ..\geodata
           Rename-Item xray.exe xray-windows-amd64.exe
           cd ..
           Copy-Item -Path ..\windows_files\* -Destination . -Recurse

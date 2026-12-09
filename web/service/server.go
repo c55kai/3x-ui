@@ -27,6 +27,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/util/common"
 	"github.com/mhsanaei/3x-ui/v3/util/sys"
 	"github.com/mhsanaei/3x-ui/v3/xray"
+	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
 
 	"github.com/google/uuid"
 	"github.com/shirou/gopsutil/v4/cpu"
@@ -1390,6 +1391,12 @@ func (s *ServerService) IsValidGeofileName(filename string) bool {
 }
 
 func (s *ServerService) UpdateGeofile(fileName string) error {
+	if mediageo.Tag(fileName) != "" {
+		if err := s.UpdateMediaGeofile(fileName); err != nil {
+			return err
+		}
+		return s.RestartXrayService()
+	}
 	type geofileEntry struct {
 		URL      string
 		FileName string
@@ -1488,6 +1495,11 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 			destPath := filepath.Join(config.GetBinFolderPath(), entry.FileName)
 			if err := downloadFile(entry.URL, destPath); err != nil {
 				errorMessages = append(errorMessages, fmt.Sprintf("Error downloading Geofile '%s': %v", entry.FileName, err))
+			}
+		}
+		for _, filename := range []string{mediageo.Streaming, mediageo.Social} {
+			if err := s.UpdateMediaGeofile(filename); err != nil {
+				errorMessages = append(errorMessages, fmt.Sprintf("Error updating GeoSite '%s': %v", filename, err))
 			}
 		}
 	} else {

@@ -1426,6 +1426,18 @@ install_x-ui() {
 
     local tag_version=""
     local xray_version=""
+    local panel_repo="${XUI_PANEL_RELEASE_REPO}"
+    if [[ -z "${panel_repo}" ]]; then
+        if [[ -f "${xui_folder}/geodata/geosite_streaming.dat" && -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
+            panel_repo="lgdglgc/3x-ui"
+        else
+            panel_repo="MHSanaei/3x-ui"
+        fi
+    fi
+    case "${panel_repo}" in
+        MHSanaei/3x-ui|lgdglgc/3x-ui) ;;
+        *) echo "不支持的面板发布源: ${panel_repo}"; return 1 ;;
+    esac
 
     # Download resources
     if [ $# == 0 ]; then
@@ -1465,14 +1477,14 @@ install_x-ui() {
         exit 1
     fi
 
-    echo -e "准备从官方上游 Release 源下载 x-ui 面板版本: ${tag_version}，Xray 核心: ${xray_version}..."
-    local url="https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
+    echo -e "准备从 ${panel_repo} 下载 x-ui 面板版本: ${tag_version}，Xray 核心: ${xray_version}..."
+    local url="https://github.com/${panel_repo}/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
     curl -4fLRo ${xui_folder}-linux-$(arch).tar.gz ${url}
     if [[ $? -ne 0 ]]; then
         echo -e "${yellow}尝试使用常规方式重新下载...${plain}"
         curl -fLRo ${xui_folder}-linux-$(arch).tar.gz ${url}
         if [[ $? -ne 0 ]]; then
-            echo -e "${red}下载 x-ui ${tag_version} 失败，请检查官方 Release 是否存在该版本或网络连接是否正常${plain}"
+            echo -e "${red}下载 x-ui ${tag_version} 失败，请检查 ${panel_repo} 是否已发布该版本及网络连接${plain}"
             exit 1
         fi
     fi
@@ -1486,18 +1498,39 @@ install_x-ui() {
         fi
     fi
 
-    # Stop x-ui service and remove old resources
+    # Keep existing media GeoSite files outside the directory being replaced.
+    local media_geo_backup="" media_geo_filename
     if [[ -e ${xui_folder}/ ]]; then
         if [[ $release == "alpine" ]]; then
             rc-service x-ui stop
         else
             systemctl stop x-ui
         fi
-        rm ${xui_folder}/ -rf
+        for media_geo_filename in geosite_streaming.dat geosite_social.dat; do
+            if [[ -e "${xui_folder}/bin/${media_geo_filename}" || -L "${xui_folder}/bin/${media_geo_filename}" ]]; then
+                if [[ -z "${media_geo_backup}" ]]; then
+                    media_geo_backup=$(mktemp -d) || return 1
+                fi
+                cp -a -- "${xui_folder}/bin/${media_geo_filename}" "${media_geo_backup}/" || return 1
+            fi
+        done
+        rm "${xui_folder}/" -rf
     fi
 
     # Extract resources and set permissions
-    tar zxvf x-ui-linux-$(arch).tar.gz
+    if ! tar zxvf x-ui-linux-$(arch).tar.gz; then
+        if [[ -n "${media_geo_backup}" ]]; then
+            echo "现有 GeoSite 文件保存在 ${media_geo_backup}"
+        fi
+        return 1
+    fi
+    if [[ -n "${media_geo_backup}" ]]; then
+        if ! mkdir -p "${xui_folder}/bin" || ! cp -a -- "${media_geo_backup}/." "${xui_folder}/bin/"; then
+            echo "恢复 GeoSite 文件失败，原文件保存在 ${media_geo_backup}"
+            return 1
+        fi
+        rm -r -- "${media_geo_backup}"
+    fi
     rm x-ui-linux-$(arch).tar.gz -f
 
     cd x-ui
@@ -1664,4 +1697,4 @@ install_x-ui() {
 
 echo -e "${green}正在执行安装流程...${plain}"
 install_base
-install_x-ui $1
+install_x-ui "$@"
