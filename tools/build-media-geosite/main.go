@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
-	"github.com/xtls/xray-core/app/router"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray/mediageo"
+	"github.com/xtls/xray-core/common/geodata"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -63,7 +63,7 @@ func main() {
 
 func build() error {
 	client := &http.Client{Timeout: 30 * time.Second}
-	byTag := make(map[string][]*router.Domain)
+	byTag := make(map[string][]*geodata.Domain)
 	for _, source := range inputGeosites {
 		data, err := download(client, source.url)
 		if err != nil {
@@ -72,12 +72,12 @@ func build() error {
 		if fmt.Sprintf("%x", sha256.Sum256(data)) != source.checksum {
 			return fmt.Errorf("unexpected checksum for %s", source.url)
 		}
-		var list router.GeoSiteList
+		var list geodata.GeoSiteList
 		if err := proto.Unmarshal(data, &list); err != nil {
 			return fmt.Errorf("decode %s: %w", source.url, err)
 		}
 		for _, entry := range list.Entry {
-			tag := strings.ToLower(entry.CountryCode)
+			tag := strings.ToLower(entry.Code)
 			byTag[tag] = append(byTag[tag], entry.Domain...)
 		}
 	}
@@ -110,12 +110,12 @@ func build() error {
 	}
 	social := append(collect(byTag, socialPlatforms), byTag["category-social-media-!cn"]...)
 	// LINE TV is a streaming service even when listed with LINE.
-	social = slices.DeleteFunc(social, func(domain *router.Domain) bool {
+	social = slices.DeleteFunc(social, func(domain *geodata.Domain) bool {
 		return domain.Value == "linetv.tw"
 	})
 	for _, group := range []struct {
 		name    string
-		domains []*router.Domain
+		domains []*geodata.Domain
 	}{
 		{mediageo.Streaming, streaming},
 		{mediageo.Social, social},
@@ -133,8 +133,8 @@ func build() error {
 	return nil
 }
 
-func collect(byTag map[string][]*router.Domain, tags []string) []*router.Domain {
-	var domains []*router.Domain
+func collect(byTag map[string][]*geodata.Domain, tags []string) []*geodata.Domain {
+	var domains []*geodata.Domain
 	for _, tag := range tags {
 		if len(byTag[tag]) != 0 {
 			fmt.Printf("%s ", tag)
@@ -145,8 +145,8 @@ func collect(byTag map[string][]*router.Domain, tags []string) []*router.Domain 
 	return domains
 }
 
-func unique(domains []*router.Domain) []*router.Domain {
-	encoded := make(map[string]*router.Domain, len(domains))
+func unique(domains []*geodata.Domain) []*geodata.Domain {
+	encoded := make(map[string]*geodata.Domain, len(domains))
 	for _, domain := range domains {
 		raw, err := proto.MarshalOptions{Deterministic: true}.Marshal(domain)
 		if err != nil {
@@ -159,28 +159,28 @@ func unique(domains []*router.Domain) []*router.Domain {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
-	result := make([]*router.Domain, 0, len(encoded))
+	result := make([]*geodata.Domain, 0, len(encoded))
 	for _, key := range keys {
 		result = append(result, encoded[key])
 	}
 	return result
 }
 
-func parseMetaDomains(data []byte) ([]*router.Domain, error) {
-	var domains []*router.Domain
+func parseMetaDomains(data []byte) ([]*geodata.Domain, error) {
+	var domains []*geodata.Domain
 	for row := range bytes.Lines(data) {
 		value := strings.TrimSpace(string(row))
 		if value == "" || strings.HasPrefix(value, "#") {
 			continue
 		}
-		kind := router.Domain_Full
+		kind := geodata.Domain_Full
 		if suffix, ok := strings.CutPrefix(value, "+."); ok {
-			value, kind = suffix, router.Domain_Domain
+			value, kind = suffix, geodata.Domain_Domain
 		}
 		if value == "" || strings.ContainsAny(value, "*+ /:\\") {
 			return nil, fmt.Errorf("unsupported domain pattern %q", row)
 		}
-		domains = append(domains, &router.Domain{Type: kind, Value: value})
+		domains = append(domains, &geodata.Domain{Type: kind, Value: value})
 	}
 	if len(domains) == 0 {
 		return nil, fmt.Errorf("empty domain list")

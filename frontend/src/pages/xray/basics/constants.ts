@@ -18,7 +18,6 @@ export const IPS_OPTIONS = [
   { label: '🇧🇷 Brazil', value: 'geoip:br' },
 ];
 export const DOMAINS_OPTIONS = [
-  { label: '🤖 AI All (MyAI)', value: 'ext:geosite_myai.dat:myai' },
   { label: '🇮🇷 Iran', value: 'ext:geosite_IR.dat:ir' },
   { label: '🇮🇷 .ir', value: 'regexp:.*\\.ir$' },
   { label: '🇮🇷 .ایران', value: 'regexp:.*\\.xn--mgba3a4f16a$' },
@@ -50,10 +49,6 @@ export const BLOCK_DOMAINS_OPTIONS = [
   { label: '🇻🇳 .vn', value: 'regexp:.*\\.vn$' },
 ];
 export const SERVICES_OPTIONS = [
-  { label: '🤖 AI All (MyAI)', value: 'ext:geosite_myai.dat:myai' },
-  { label: 'OpenAI (MyAI)', value: 'ext:geosite_myai.dat:openai' },
-  { label: 'Claude (MyAI)', value: 'ext:geosite_myai.dat:claude' },
-  { label: 'Gemini (MyAI)', value: 'ext:geosite_myai.dat:gemini' },
   { label: 'Apple', value: 'geosite:apple' },
   { label: 'Meta', value: 'geosite:meta' },
   { label: 'Google', value: 'geosite:google' },
@@ -65,4 +60,11 @@ export const SERVICES_OPTIONS = [
 ];
 
 export const directSettings = { tag: 'direct', protocol: 'freedom' };
-export const ipv4Settings = { tag: 'IPv4', protocol: 'freedom', settings: { domainStrategy: 'UseIPv4' } };
+export const blockedSettings = { tag: 'blocked', protocol: 'blackhole', settings: {} };
+// The strategy rides on sockopt: freedom resolves through the socket layer, and
+// the settings-level alias makes the core warn on every config load.
+export const ipv4Settings = {
+  tag: 'IPv4',
+  protocol: 'freedom',
+  streamSettings: { sockopt: { domainStrategy: 'UseIPv4' } },
+};

@@ -9,9 +9,9 @@ on:
       - "v*.*.*"
     paths:
       - "**.go"
-      - "web/service/geosite_streaming.dat"
-      - "web/service/geosite_social.dat"
-      - "web/service/geosite_location.dat"
+      - "internal/web/service/geosite_streaming.dat"
+      - "internal/web/service/geosite_social.dat"
+      - "internal/web/service/geosite_location.dat"
       - "go.mod"
       - "go.sum"
       - "**.sh"
@@ -22,9 +22,9 @@ on:
   pull_request:
     paths:
       - "**.go"
-      - "web/service/geosite_streaming.dat"
-      - "web/service/geosite_social.dat"
-      - "web/service/geosite_location.dat"
+      - "internal/web/service/geosite_streaming.dat"
+      - "internal/web/service/geosite_social.dat"
+      - "internal/web/service/geosite_location.dat"
       - "go.mod"
       - "go.sum"
       - "**.sh"
@@ -49,13 +49,13 @@ jobs:
           check-latest: true
 
       # Frontend dist must be built BEFORE go build — Go's //go:embed
-      # all:dist directive in web/web.go requires web/dist/ to exist
-      # at compile time. web/dist/ is .gitignored, so on a fresh CI
+      # all:dist directive in internal/web/web.go requires internal/web/dist/ to exist
+      # at compile time. internal/web/dist/ is .gitignored, so on a fresh CI
       # checkout it doesn't exist until vite emits it.
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -100,7 +100,7 @@ jobs:
           cd x-ui/bin
 
           # Download dependencies
-          Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.6.27/"
+          Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.9.9/"
           wget -q "${Xray_URL}Xray-linux-64.zip"
           unzip Xray-linux-64.zip
           rm -f Xray-linux-64.zip
@@ -113,8 +113,20 @@ jobs:
           wget -q -O geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
           cp ../../geosite_myai.dat .
           mkdir -p ../geodata
-          cp ../../web/service/geosite_{streaming,social,location}.dat ../geodata/
+          cp ../../internal/web/service/geosite_{streaming,social,location}.dat ../geodata/
           mv xray xray-linux-amd64
+
+          MTG_MULTI_VER=$(curl -sf --retry 5 --retry-all-errors --retry-delay 3 -o /dev/null -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest" | sed -n 's#.*/releases/tag/##p')
+          if [ -z "$MTG_MULTI_VER" ]; then echo "could not resolve the latest mtg-multi release tag"; exit 1; fi
+          MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-amd64"
+          curl -sfLRO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
+          tar -xzf "${MTG_PKG}.tar.gz"
+          mv "${MTG_PKG}/mtg-multi" "mtg-linux-amd64"
+          rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
+
+          curl -sfLRO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/EAimTY/tuic/releases/download/tuic-server-1.0.0/tuic-server-1.0.0-x86_64-unknown-linux-musl"
+          mv "tuic-server-1.0.0-x86_64-unknown-linux-musl" "tuic-server"
+          chmod +x "tuic-server"
           cd ../..
 
       - name: Package
@@ -161,7 +173,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -207,7 +219,7 @@ jobs:
           cd x-ui\bin
 
           # Download Xray for Windows
-          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.6.27/"
+          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.9.9/"
           Invoke-WebRequest -Uri "${Xray_URL}Xray-windows-64.zip" -OutFile "Xray-windows-64.zip"
           Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
           Remove-Item "Xray-windows-64.zip"
@@ -219,8 +231,20 @@ jobs:
           Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip_RU.dat"
           Invoke-WebRequest -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite_RU.dat"
           New-Item -ItemType Directory -Path ..\geodata
-          Copy-Item -Path ..\..\web\service\geosite_streaming.dat, ..\..\web\service\geosite_social.dat, ..\..\web\service\geosite_location.dat -Destination ..\geodata
+          Copy-Item -Path ..\..\internal\web\service\geosite_streaming.dat, ..\..\internal\web\service\geosite_social.dat, ..\..\internal\web\service\geosite_location.dat -Destination ..\geodata
           Rename-Item xray.exe xray-windows-amd64.exe
+
+          $MTG_MULTI_VER = (curl.exe -sf --retry 5 --retry-all-errors --retry-delay 3 -o NUL -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest") -replace '^.*/releases/tag/', ''
+          if (-not $MTG_MULTI_VER -or $MTG_MULTI_VER -notmatch '^v[\d.]+$') { throw "could not resolve the latest mtg-multi release tag" }
+          $MTG_PKG = "mtg-multi-$($MTG_MULTI_VER.TrimStart('v'))-windows-amd64"
+          curl.exe -sfLRO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/mhsanaei/mtg-multi/releases/download/$MTG_MULTI_VER/$MTG_PKG.zip"
+          Expand-Archive -Path "$MTG_PKG.zip" -DestinationPath "mtg-tmp" -Force
+          Move-Item "mtg-tmp/$MTG_PKG/mtg-multi.exe" "mtg-windows-amd64.exe"
+          Remove-Item -Recurse -Force "mtg-tmp", "$MTG_PKG.zip"
+
+          # TUIC sidecar for Windows
+          curl.exe -sfLRo "tuic-server-windows-amd64.exe" --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/EAimTY/tuic/releases/download/tuic-server-1.0.0/tuic-server-1.0.0-x86_64-pc-windows-msvc.exe"
+
           cd ..
           Copy-Item -Path ..\windows_files\* -Destination . -Recurse
           cd ..

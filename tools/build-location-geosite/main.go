@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mhsanaei/3x-ui/v3/xray/mediageo"
-	"github.com/xtls/xray-core/app/router"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray/mediageo"
+	"github.com/xtls/xray-core/common/geodata"
 )
 
 func main() {
@@ -17,10 +17,10 @@ func main() {
 }
 
 func build() error {
-	domains := []*router.Domain{
-		{Type: router.Domain_Full, Value: "gs-loc.apple.com"},
-		{Type: router.Domain_Full, Value: "gs-loc-cn.apple.com"},
-		{Type: router.Domain_Full, Value: "inference.location.live.net"},
+	domains := []*geodata.Domain{
+		{Type: geodata.Domain_Full, Value: "gs-loc.apple.com"},
+		{Type: geodata.Domain_Full, Value: "gs-loc-cn.apple.com"},
+		{Type: geodata.Domain_Full, Value: "inference.location.live.net"},
 	}
 	encoded, err := mediageo.Encode(mediageo.Location, domains)
 	if err != nil {
