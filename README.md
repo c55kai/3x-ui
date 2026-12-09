@@ -7,13 +7,13 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Panel_Version-3.8.5-blue?style=flat-square" alt="Panel Version" />
-  <img src="https://img.shields.io/badge/Xray_Core-v26.6.27_(LTS)-success?style=flat-square" alt="Xray Core Version" />
+  <img src="https://img.shields.io/badge/Xray_Core-v26.9.9-success?style=flat-square" alt="Xray Core Version" />
   <img src="https://img.shields.io/badge/TCP_BBR-v3_%26_Smart_Tuning-blueviolet?style=flat-square" alt="TCP BBR" />
   <img src="https://img.shields.io/badge/Language-简体中文-red?style=flat-square" alt="Language" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-orange?style=flat-square" alt="License" />
 </p>
 
-> **项目定位**：本项目基于官方知名上游 `MHSanaei/3x-ui` 深度二次开发，专为中文用户与高可用生产环境量身定制。彻底解决原版常见的**语言割裂、一更新就变英文、新内核协议解析报错、80 端口占用导致 SSL 申请失败、AI 服务频繁拦截与验证码、节点体检跑测速跑爆流量、缺乏专业网络加速**等诸多实战痛点。
+> 面板基于 MHSanaei/3x-ui v3.8.5，与 lgdglgc 一键安装所用的面板采用相同界面。项目提供中文安装与管理脚本，并内置国外流媒体、国外社交、AI 和 IP 诊断规则库。
 
 ### 🔥 核心优化全景对比（定制加固版 vs 官方原版）
 
@@ -22,9 +22,9 @@
 | **🌐 AI 专属分流生态** | 仅依赖普通规则，ChatGPT/Claude/Gemini 等极易遭遇风控拦截 | **内置专属 `geosite_myai.dat`**（覆盖 240 条海外全生态 AI、WebRTC 语音端点；彻底排除国产 AI 直连与大模型下载，防止跑爆家宽流量） |
 | **🔍 纯 IP 质量与体检** | 缺乏专用规则，节点体检时容易误触发测速跑爆昂贵流量 | **内置专属 `geosite_ping.dat`**（深度收录 `ping0.cc`、`scamalytics`、`ipqualityscore`、`whoer`、`incolumitas` 等 308 条规则，严格排除测速站，0 流量损耗） |
 | **⚡ 网络底层与 BBR 加速** | 仅提供简易 sysctl 两行命令，无内核管理 | **深度集成 BBR v3 主线内核一键管理** + 亚太/跨国高延迟优化 + 多队列算法热切 (`FQ`/`CAKE`/`FQ-CoDel`) + 智能带宽缓冲区计算 + 极限测速挑战模式 |
-| **🛡️ Xray 核心版本策略** | 盲目跟进高版本，易导致 Clash Meta / Sing-box 客户端配置解析报错 | **锁定 LTS 黄金稳定内核 (`v26.6.27`)**，避开新版协议 Bug，保证全生态客户端即连即用、无感知穿透 |
+| **🛡️ Xray 核心版本策略** | 盲目跟进高版本，易导致 Clash Meta / Sing-box 客户端配置解析报错 | **锁定 LTS 黄金稳定内核 (`v26.9.9`)**，避开新版协议 Bug，保证全生态客户端即连即用、无感知穿透 |
 | **🔒 SSL 证书自动化** | 80 端口被占直接报错退出，频繁重试易触发 CA 限额 | **智能接管冲突服务**（自动探测并暂挂 Nginx/Apache/Caddy/OpenResty 等并 100% 恢复） + DNS 解析预校验 + ZeroSSL 自动灾备 |
-| **🇨🇳 界面汉化与纯净度** | 英文为主，中文翻译生硬残缺，Go 后端控制台全英文日志 | **300+ 处全链路深度汉化**（安装、更新、CLI 交互、报错告警、Go 后端控制台日志全中文），彻底剥离原版内置广告与外部群组弹窗 |
+| **🇨🇳 中文体验** | 官方 v3.8.5 多语言界面 | 沿用官方面板界面，提供中文安装、更新和终端管理菜单 |
 | **🔄 更新来源** | 上游发布渠道 | 安装包、管理脚本和面板更新均从 `c55kai/3x-ui` 获取 |
 
 ---
@@ -43,8 +43,8 @@
 - [主要优化与核心特性](#-主要优化与核心特性)
   - [1. 专属 AI 分流规则库 (geosite_myai.dat)](#1-专属-ai-分流规则库-geosite_myaidat)
   - [2. 纯 IP 质量与欺诈分检测规则库 (geosite_ping.dat)](#2-纯-ip-质量与欺诈分检测规则库-geosite_pingdat)
-  - [3. 深度中文汉化与纯净体验](#3-深度中文汉化与纯净体验)
-  - [4. Xray 内核版本加固与客户端兼容](#4-xray-内核版本加固与客户端兼容)
+  - [3. 官方面板与中文管理菜单](#3-官方面板与中文管理菜单)
+  - [4. 默认 Xray 内核](#4-默认-xray-内核)
   - [5. 生产级 SSL 证书申请与端口容灾](#5-生产级-ssl-证书申请与端口容灾)
   - [6. 防英文覆盖的更新闭环机制](#6-防英文覆盖的更新闭环机制)
   - [7. BBR 网络加速与内核管理体系 (BBR v3 / 智能调优)](#7-bbr-网络加速与内核管理体系-bbr-v3--智能调优)
@@ -60,9 +60,9 @@
 
 | 组件 / 特性 | 预设配置 | 说明 |
 | :--- | :--- | :--- |
-| **面板发布渠道** | `c55kai/3x-ui` | 按所选版本和 CPU 架构从本项目的 Releases 下载面板安装包 |
+| **面板发布渠道** | `c55kai/3x-ui` | 从本项目的 Releases 下载所选版本的 amd64 安装包 |
 | **默认面板版本** | **`3.8.5`** | 需要本仓库发布对应版本的安装包 |
-| **默认 Xray 内核** | **`v26.6.27`** | 锁定黄金稳定版内核，避开新版协议解析 Bug，完美兼容全平台客户端 |
+| **默认 Xray 内核** | **`v26.9.9`** | 与官方 v3.8.5 安装包的配套版本一致 |
 | **AI 路由规则库** | **`geosite_myai.dat`** | 原生预装，主流 AI（ChatGPT/Claude/Gemini 等）一键分流至住宅/解锁节点 |
 | **IP 质量诊断库** | **`geosite_ping.dat`** | 原生预装，纯 IP 质量/欺诈分/Ping 诊断（严格剔除测速站，0 流量损耗） |
 | **网络加速体系** | **BBR v3 + 智能 TCP 调优** | 双层加速体系：通用免换内核 BBR/队列热切 + Debian/Ubuntu 专属 BBR v3 主线内核管理 |
@@ -74,7 +74,7 @@
 
 ### 1. 一键全新安装 (Install)
 
-在 Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本和架构的 `x-ui-linux-*.tar.gz`。默认使用面板 `v3.8.5` 和 Xray `v26.6.27`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
+在 amd64（x86_64）Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本的 `x-ui-linux-amd64.tar.gz`。默认使用面板 `v3.8.5` 和 Xray `v26.9.9`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/install.sh)
@@ -111,12 +111,12 @@ curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.co
 
 #### (3) 国外流媒体与社交分流
 
-项目构建时会内置这两份规则。打开 **Xray 配置 → 路由规则 → ＋ 路由规则 → 域名旁的 GeoSite**，按下表选择。要走不同出站，就分别创建两条规则，为每条规则选择出站，并放在可能先命中的通用规则前面。
+项目构建时会内置这两份规则。打开 **左侧「路由」→「路由规则」→「＋ 路由规则」→「域名」旁的 Geo 数据库按钮**，在下拉菜单中选数据库，再勾选标签并点击应用。要走不同出站，就分别创建两条规则，为每条规则选择出站，并放在可能先命中的通用规则前面。
 
 | GeoSite 选项 | 自动填入的域名规则 | 示例 |
 | --- | --- | --- |
-| `geosite_streaming.dat` | `ext:geosite_streaming.dat:streaming` | YouTube、Netflix、TikTok、Disney+、Twitch、Spotify |
-| `geosite_social.dat` | `ext:geosite_social.dat:social` | Telegram、Instagram、Facebook、X、Reddit、Discord、WhatsApp |
+| 国外流媒体 | `ext:geosite_streaming.dat:streaming` | YouTube、Netflix、TikTok、Disney+、Twitch、Spotify |
+| 国外社交 | `ext:geosite_social.dat:social` | Telegram、Instagram、Facebook、X、Reddit、Discord、WhatsApp |
 
 可以在面板的 Geo 更新列表分别更新，Linux 也可运行 `x-ui update-geofile geosite_streaming.dat` 或 `x-ui update-geofile geosite_social.dat`。Telegram 规则匹配域名。
 
@@ -130,7 +130,7 @@ x-ui
 
 ### 6. 从源码预览 GeoSite 菜单
 
-在装有 Git、Node.js 22、Go 1.26.3 或更新版本、C 编译器和 `sqlite3` 的 Linux 或 macOS 上运行。预览使用独立的 SQLite 数据库，只监听本机。
+在装有 Git、Node.js 24、Go 1.27.1 或更新版本、C 编译器和 `sqlite3` 的 Linux 或 macOS 上运行。预览使用独立的 SQLite 数据库，只监听本机。
 
 ```bash
 (
@@ -197,16 +197,12 @@ x-ui
 - **📡 网络连通性与 Ping 诊断**：收录 `ping.pe`、`ping.sx`、`itdog.cn`、`tcping.cn`、`check-host.net` 等常用跨国延迟与端口可达性探测端点。
 - **🌐 官方兼容与细分 Tag 支持**：全面整合 MetaCubeX 官方 `category-ip-geo-detect`（238 个海外与国内 IP 探测 API），并提供 `ext:geosite_ping.dat:ping`、`ext:geosite_ping.dat:fraud`、`ext:geosite_ping.dat:leak`、`ext:geosite_ping.dat:ping-tools` 等灵活标签。
 
-### 3. 深度中文汉化与纯净体验
-- **300+ 处交互提示全量精翻**：从安装脚本提示、报错告警，到终端交互式菜单、配置重置提示，均以纯正规范的中文表达呈现。
-- **Go 后端控制台日志汉化**：全面汉化 `main.go` 命令行参数帮助（`-help` / `-v` / `-reset` 等）、数据库迁移升级、端口监听及两步验证重置日志。
-- **环境默认适配**：默认界面语言与 Telegram 消息模板固定为 `zh-CN`，系统默认时区调整为 `Asia/Shanghai`。
-- **独立纯净无外链**：彻底剥离上游项目广告、外链赞助入口（Donate）及外部 Telegram 群组弹窗，适合生产及自托管使用。
+### 3. 官方面板与中文管理菜单
+- 面板沿用官方 v3.8.5 的布局和语言设置。路由规则的 Geo 数据库下拉增加「国外流媒体」和「国外社交」。
+- 安装、更新和终端管理菜单使用中文。已有的自定义 Geo 文件可以继续在 Geo 浏览器中选用，旧版面板的自定义来源管理由官方 Geodata 配置界面替代。
 
-### 4. Xray 内核版本加固与客户端兼容
-- **锁定 LTS 稳定内核 (`v26.6.27`)**：
-  实测表明，Xray 在升级至 `v26.7.x` ~ `v26.9.x` 过程中曾引入部分新协议变更与配置结构调整，易导致配置解析失败或引发 **Clash Meta (Mihomo) / Clash Verge / Sing-box / Shadowrocket** 等客户端兼容性异常。
-- 本项目锁定经大量生产验证最稳固的 `v26.6.27` 为推荐版本，安装脚本中限制误升级，确保全生态客户端即连即用、无感知穿透。
+### 4. 默认 Xray 内核
+全新安装和更新默认使用官方面板 v3.8.5 配套的 Xray `v26.9.9`。
 
 ### 5. 生产级 SSL 证书申请与端口容灾
 对 `acme.sh` 独立证书申请流程做了全面加固：
@@ -328,8 +324,8 @@ x-ui
 ### Q2: 为什么终端菜单一更新容易变成英文原版？
 以前通过上游脚本更新时，管理菜单可能被上游版本覆盖。执行[管理菜单修复命令](#3-全中文管理菜单一键修复-restore-menu)后，`x-ui update` 会从 `c55kai/3x-ui` 获取更新。
 
-### Q3: 为什么不推荐将 Xray-core 升级到 `v26.7.x` 或更高版本？
-部分高版本在特定内核协议参数处理以及 Reality 配置回退上有改动，极易导致下游各类 Clash 内核（Mihomo / Clash Verge）报错或 Sing-box 握手失败。推荐保持使用锁定默认的 `v26.6.27`，稳定性最高。
+### Q3: 面板默认安装哪个 Xray 版本？
+安装与更新默认使用官方面板 v3.8.5 配套的 Xray `v26.9.9`。
 
 ### Q4: 申请 SSL 证书时 80 端口被占用怎么办？
 本项目的证书申请工具已内置端口冲突解决机制：
