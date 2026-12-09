@@ -7,7 +7,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Panel_Version-3.8.5-blue?style=flat-square" alt="Panel Version" />
-  <img src="https://img.shields.io/badge/Xray_Core-v26.9.9-success?style=flat-square" alt="Xray Core Version" />
+  <img src="https://img.shields.io/badge/Xray_Core-v26.6.27-success?style=flat-square" alt="Xray Core Version" />
   <img src="https://img.shields.io/badge/TCP_BBR-v3_%26_Smart_Tuning-blueviolet?style=flat-square" alt="TCP BBR" />
   <img src="https://img.shields.io/badge/Language-简体中文-red?style=flat-square" alt="Language" />
   <img src="https://img.shields.io/badge/License-GPL--3.0-orange?style=flat-square" alt="License" />
@@ -22,7 +22,7 @@
 | **🌐 AI 专属分流生态** | 仅依赖普通规则，ChatGPT/Claude/Gemini 等极易遭遇风控拦截 | **内置专属 `geosite_myai.dat`**（覆盖 240 条海外全生态 AI、WebRTC 语音端点；彻底排除国产 AI 直连与大模型下载，防止跑爆家宽流量） |
 | **🔍 纯 IP 质量与体检** | 缺乏专用规则，节点体检时容易误触发测速跑爆昂贵流量 | **内置专属 `geosite_ping.dat`**（深度收录 `ping0.cc`、`scamalytics`、`ipqualityscore`、`whoer`、`incolumitas` 等 308 条规则，严格排除测速站，0 流量损耗） |
 | **⚡ 网络底层与 BBR 加速** | 仅提供简易 sysctl 两行命令，无内核管理 | **深度集成 BBR v3 主线内核一键管理** + 亚太/跨国高延迟优化 + 多队列算法热切 (`FQ`/`CAKE`/`FQ-CoDel`) + 智能带宽缓冲区计算 + 极限测速挑战模式 |
-| **🛡️ Xray 核心版本策略** | 盲目跟进高版本，易导致 Clash Meta / Sing-box 客户端配置解析报错 | **锁定 LTS 黄金稳定内核 (`v26.9.9`)**，避开新版协议 Bug，保证全生态客户端即连即用、无感知穿透 |
+| **🛡️ Xray 核心版本策略** | 盲目跟进高版本，易导致 Clash Meta / Sing-box 客户端配置解析报错 | **默认使用 Xray `v26.6.27`**，与 lgdglgc/3x-ui 一键安装默认值一致 |
 | **🔒 SSL 证书自动化** | 80 端口被占直接报错退出，频繁重试易触发 CA 限额 | **智能接管冲突服务**（自动探测并暂挂 Nginx/Apache/Caddy/OpenResty 等并 100% 恢复） + DNS 解析预校验 + ZeroSSL 自动灾备 |
 | **🇨🇳 中文体验** | 官方 v3.8.5 多语言界面 | 沿用官方面板界面，提供中文安装、更新和终端管理菜单 |
 | **🔄 更新来源** | 上游发布渠道 | 安装包、管理脚本和面板更新均从 `c55kai/3x-ui` 获取 |
@@ -61,8 +61,8 @@
 | 组件 / 特性 | 预设配置 | 说明 |
 | :--- | :--- | :--- |
 | **面板发布渠道** | `c55kai/3x-ui` | 从本项目的 Releases 下载所选版本的 amd64 安装包 |
-| **默认面板发布包** | **`v3.8.5-c55kai.1`** | 面板界面基于 MHSanaei/3x-ui v3.8.5 |
-| **默认 Xray 内核** | **`v26.9.9`** | 与官方 v3.8.5 安装包的配套版本一致 |
+| **默认面板发布包** | **`v3.8.5-c55kai.2`** | 面板界面基于 MHSanaei/3x-ui v3.8.5 |
+| **默认 Xray 内核** | **`v26.6.27`** | 与 lgdglgc/3x-ui 一键安装默认值一致 |
 | **AI 路由规则库** | **`geosite_myai.dat`** | 原生预装，主流 AI（ChatGPT/Claude/Gemini 等）一键分流至住宅/解锁节点 |
 | **IP 质量诊断库** | **`geosite_ping.dat`** | 原生预装，纯 IP 质量/欺诈分/Ping 诊断（严格剔除测速站，0 流量损耗） |
 | **网络加速体系** | **BBR v3 + 智能 TCP 调优** | 双层加速体系：通用免换内核 BBR/队列热切 + Debian/Ubuntu 专属 BBR v3 主线内核管理 |
@@ -74,7 +74,7 @@
 
 ### 1. 一键全新安装 (Install)
 
-在 amd64（x86_64）Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本的 `x-ui-linux-amd64.tar.gz`。默认下载 `v3.8.5-c55kai.1` 发布包，面板显示 `v3.8.5`，配套 Xray `v26.9.9`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
+在 amd64（x86_64）Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本的 `x-ui-linux-amd64.tar.gz`。默认下载 `v3.8.5-c55kai.2` 发布包，面板显示 `v3.8.5`，配套 Xray `v26.6.27`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
 
 ```bash
 bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/install.sh)
@@ -202,7 +202,7 @@ x-ui
 - 安装、更新和终端管理菜单使用中文。已有的自定义 Geo 文件可以继续在 Geo 浏览器中选用，旧版面板的自定义来源管理由官方 Geodata 配置界面替代。
 
 ### 4. 默认 Xray 内核
-全新安装和更新默认使用官方面板 v3.8.5 配套的 Xray `v26.9.9`。
+全新安装和更新默认使用 Xray `v26.6.27`。
 
 ### 5. 生产级 SSL 证书申请与端口容灾
 对 `acme.sh` 独立证书申请流程做了全面加固：
@@ -325,7 +325,7 @@ x-ui
 以前通过上游脚本更新时，管理菜单可能被上游版本覆盖。执行[管理菜单修复命令](#3-全中文管理菜单一键修复-restore-menu)后，`x-ui update` 会从 `c55kai/3x-ui` 获取更新。
 
 ### Q3: 面板默认安装哪个 Xray 版本？
-安装与更新默认使用官方面板 v3.8.5 配套的 Xray `v26.9.9`。
+安装与更新默认使用 Xray `v26.6.27`。
 
 ### Q4: 申请 SSL 证书时 80 端口被占用怎么办？
 本项目的证书申请工具已内置端口冲突解决机制：
