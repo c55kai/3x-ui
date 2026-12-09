@@ -17,7 +17,7 @@
 
 ### 🔥 核心优化全景对比（定制加固版 vs 官方原版）
 
-| 核心维度 | 官方原版 (`MHSanaei/3x-ui`) | 本项目深度优化与加固版 (`lgdglgc/3x-ui`) |
+| 核心维度 | 官方原版 (`MHSanaei/3x-ui`) | 本项目深度优化与加固版 (`c55kai/3x-ui`) |
 | :--- | :--- | :--- |
 | **🌐 AI 专属分流生态** | 仅依赖普通规则，ChatGPT/Claude/Gemini 等极易遭遇风控拦截 | **内置专属 `geosite_myai.dat`**（覆盖 240 条海外全生态 AI、WebRTC 语音端点；彻底排除国产 AI 直连与大模型下载，防止跑爆家宽流量） |
 | **🔍 纯 IP 质量与体检** | 缺乏专用规则，节点体检时容易误触发测速跑爆昂贵流量 | **内置专属 `geosite_ping.dat`**（深度收录 `ping0.cc`、`scamalytics`、`ipqualityscore`、`whoer`、`incolumitas` 等 308 条规则，严格排除测速站，0 流量损耗） |
@@ -25,7 +25,7 @@
 | **🛡️ Xray 核心版本策略** | 盲目跟进高版本，易导致 Clash Meta / Sing-box 客户端配置解析报错 | **锁定 LTS 黄金稳定内核 (`v26.6.27`)**，避开新版协议 Bug，保证全生态客户端即连即用、无感知穿透 |
 | **🔒 SSL 证书自动化** | 80 端口被占直接报错退出，频繁重试易触发 CA 限额 | **智能接管冲突服务**（自动探测并暂挂 Nginx/Apache/Caddy/OpenResty 等并 100% 恢复） + DNS 解析预校验 + ZeroSSL 自动灾备 |
 | **🇨🇳 界面汉化与纯净度** | 英文为主，中文翻译生硬残缺，Go 后端控制台全英文日志 | **300+ 处全链路深度汉化**（安装、更新、CLI 交互、报错告警、Go 后端控制台日志全中文），彻底剥离原版内置广告与外部群组弹窗 |
-| **🔄 更新闭环与防回退** | 一更新管理脚本或面板即被官方英文覆盖，打回原形 | **双向脚本同步与面板二进制更新重定向打补丁**，后续无论是命令行还是后台点击更新，终身锁定中文稳定版 |
+| **🔄 更新来源** | 上游发布渠道 | 安装包、管理脚本和面板更新均从 `c55kai/3x-ui` 获取 |
 
 ---
 
@@ -35,10 +35,11 @@
 - [版本规范与设计原则](#-版本规范与设计原则)
 - [快速开始 (一键部署与维护)](#-快速开始)
   - [一键全新安装](#1-一键全新安装-install)
-  - [一键无损更新](#2-一键无损更新-update)
+  - [一键更新](#2-一键更新-update)
   - [全中文管理菜单一键修复](#3-全中文管理菜单一键修复-restore-menu)
   - [专属规则库一键拉取 (AI 规则 / 纯 IP 质量规则)](#4-专属分流规则库一键拉取-pull-dat-rules)
   - [终端呼出管理菜单](#5-终端呼出管理菜单)
+  - [从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)
 - [主要优化与核心特性](#-主要优化与核心特性)
   - [1. 专属 AI 分流规则库 (geosite_myai.dat)](#1-专属-ai-分流规则库-geosite_myaidat)
   - [2. 纯 IP 质量与欺诈分检测规则库 (geosite_ping.dat)](#2-纯-ip-质量与欺诈分检测规则库-geosite_pingdat)
@@ -59,35 +60,38 @@
 
 | 组件 / 特性 | 预设配置 | 说明 |
 | :--- | :--- | :--- |
-| **上游 Release 渠道** | `MHSanaei/3x-ui` 官方发行源 | 安装包直接拉取官方发布归档，确保核心二进制完整可靠 |
-| **默认面板版本** | **`3.8.5`** | 锁定当前功能最完备、经实测最稳定的面板版本 |
+| **面板发布渠道** | `c55kai/3x-ui` | 按所选版本和 CPU 架构从本项目的 Releases 下载面板安装包 |
+| **默认面板版本** | **`3.8.5`** | 需要本仓库发布对应版本的安装包 |
 | **默认 Xray 内核** | **`v26.6.27`** | 锁定黄金稳定版内核，避开新版协议解析 Bug，完美兼容全平台客户端 |
 | **AI 路由规则库** | **`geosite_myai.dat`** | 原生预装，主流 AI（ChatGPT/Claude/Gemini 等）一键分流至住宅/解锁节点 |
 | **IP 质量诊断库** | **`geosite_ping.dat`** | 原生预装，纯 IP 质量/欺诈分/Ping 诊断（严格剔除测速站，0 流量损耗） |
 | **网络加速体系** | **BBR v3 + 智能 TCP 调优** | 双层加速体系：通用免换内核 BBR/队列热切 + Debian/Ubuntu 专属 BBR v3 主线内核管理 |
-| **交互式确认** | 支持一键回车部署 | 安装、更新及版本切换均提供默认推荐值，直接按回车即可极速部署 |
+| **交互式确认** | 提供默认版本 | 安装、更新和版本切换时可输入已发布的版本，或按回车采用默认值 |
 
 ---
 
 ## 🚀 快速开始
 
 ### 1. 一键全新安装 (Install)
-全新服务器推荐直接执行以下一键安装命令（在 GitHub 网页端将鼠标悬停在下方代码框右上角，即可点击官方 **Copy** 按钮一键复制）：
-```bash
-bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh)
-```
-> **提示**：安装过程中提示选择版本时，直接按回车即可部署推荐的 `3.8.5` 面板与 `v26.6.27` Xray 核心。
 
-### 2. 一键无损更新 (Update)
-若需要更新已有面板，且完整保留所有节点、证书与配置数据：
+在 Linux 服务器上以 root 身份执行。安装和更新需要 [本项目的 Releases](https://github.com/c55kai/3x-ui/releases) 中有对应版本和架构的 `x-ui-linux-*.tar.gz`。默认使用面板 `v3.8.5` 和 Xray `v26.6.27`。如果 Releases 里还没有安装包，可以直接[从源码预览 GeoSite 菜单](#6-从源码预览-geosite-菜单)。
+
 ```bash
-bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/update.sh)
+bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/install.sh)
+```
+
+### 2. 一键更新 (Update)
+
+已有面板使用以下命令更新，并在提示时选择本项目已发布的版本。
+
+```bash
+bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/update.sh)
 ```
 
 ### 3. 全中文管理菜单一键修复 (Restore Menu)
 如果您的终端管理菜单之前意外变回了官方英文原版，粘贴以下命令即可一键恢复全中文：
 ```bash
-curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh && cp -f /usr/bin/x-ui /usr/local/x-ui/x-ui.sh && chmod +x /usr/bin/x-ui /usr/local/x-ui/x-ui.sh
+curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh && cp -f /usr/bin/x-ui /usr/local/x-ui/x-ui.sh && chmod +x /usr/bin/x-ui /usr/local/x-ui/x-ui.sh
 ```
 
 ### 4. 专属分流规则库一键拉取 (Pull Dat Rules)
@@ -95,28 +99,26 @@ curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-
 #### (1) AI 专属分流规则库 (`geosite_myai.dat`)
 当发现有新出的 AI 独立域名或本项目云端规则更新时，执行以下命令即可一键拉取最新规则并自动平滑重启生效：
 ```bash
-curl -fLRo /usr/local/x-ui/bin/geosite_myai.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_myai.dat && systemctl restart x-ui
+curl -fLRo /usr/local/x-ui/bin/geosite_myai.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_myai.dat && systemctl restart x-ui
 ```
 
 #### (2) 纯 IP 质量 / 欺诈分 / Ping 诊断规则库 (`geosite_ping.dat`)
 专用于出口节点纯净度体检（如 `ping0.cc`、`scamalytics.com`、`ipqualityscore.com`、`whoer.net` 等），**已严格过滤排除所有测速网站**，防止跑测速跑爆流量：
 ```bash
-curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat && systemctl restart x-ui
+curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_ping.dat && systemctl restart x-ui
 ```
 > **提示**：也可以在终端直接执行 `x-ui update-all-geofiles` 一键更新包括 `geosite_myai.dat` 与 `geosite_ping.dat` 在内的全部规则文件。
 
 #### (3) 国外流媒体与社交分流
 
-本项目的 Linux 和 Windows 发布包各带两份规则文件。面板的 **Xray 路由 → 域名 → GeoSite** 可以插入下面任一规则。分别创建路由并选择出站，放在可能先命中的通用代理规则前。
+项目构建时会内置这两份规则。打开 **Xray 配置 → 路由规则 → ＋ 路由规则 → 域名旁的 GeoSite**，按下表选择。要走不同出站，就分别创建两条规则，为每条规则选择出站，并放在可能先命中的通用规则前面。
 
-| 规则 | 示例 |
-| --- | --- |
-| `ext:geosite_streaming.dat:streaming` | YouTube、Netflix、TikTok、Disney+、Twitch、Spotify |
-| `ext:geosite_social.dat:social` | Telegram、Instagram、Facebook、X、Reddit、Discord、WhatsApp |
+| GeoSite 选项 | 自动填入的域名规则 | 示例 |
+| --- | --- | --- |
+| `geosite_streaming.dat` | `ext:geosite_streaming.dat:streaming` | YouTube、Netflix、TikTok、Disney+、Twitch、Spotify |
+| `geosite_social.dat` | `ext:geosite_social.dat:social` | Telegram、Instagram、Facebook、X、Reddit、Discord、WhatsApp |
 
 可以在面板的 Geo 更新列表分别更新，Linux 也可运行 `x-ui update-geofile geosite_streaming.dat` 或 `x-ui update-geofile geosite_social.dat`。Telegram 规则匹配域名。
-
-现有 Linux 安装默认使用上游包。选择本项目包时，为安装或更新脚本设置 `XUI_PANEL_RELEASE_REPO=lgdglgc/3x-ui`，并传入本项目已经发布的面板版本。后续更新会识别这个发布渠道。
 
 规则维护时，在仓库根目录运行 `go run ./tools/build-media-geosite`，即可从固定版本的三份 GeoSite 与四份 MetaCubeX 域名清单重新生成两份文件。
 
@@ -125,6 +127,34 @@ curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.co
 ```bash
 x-ui
 ```
+
+### 6. 从源码预览 GeoSite 菜单
+
+在装有 Git、Node.js 22、Go 1.26.3 或更新版本、C 编译器和 `sqlite3` 的 Linux 或 macOS 上运行。预览使用独立的 SQLite 数据库，只监听本机。
+
+```bash
+(
+  set -e
+  preview_dir=$(mktemp -d)
+  git clone https://github.com/c55kai/3x-ui.git "$preview_dir/src"
+  cd "$preview_dir/src"
+  (cd frontend && npm ci && npm run build)
+  CGO_ENABLED=1 go build -o "$preview_dir/x-ui" .
+
+  export XUI_DB_FOLDER="$preview_dir/db"
+  export XUI_BIN_FOLDER="$preview_dir/bin"
+  export XUI_LOG_FOLDER="$preview_dir/logs"
+  export XUI_DB_TYPE=sqlite
+  mkdir -p "$XUI_DB_FOLDER" "$XUI_BIN_FOLDER" "$XUI_LOG_FOLDER"
+
+  "$preview_dir/x-ui" setting -listenIP 127.0.0.1 -port 22053
+  sqlite3 "$XUI_DB_FOLDER/x-ui.db" \
+    "INSERT INTO settings (key, value) VALUES ('subEnable', 'false');"
+  "$preview_dir/x-ui"
+)
+```
+
+打开 `http://127.0.0.1:22053/`，用 `admin` / `admin` 登录。按[国外流媒体与社交分流](#3-国外流媒体与社交分流)中的路径打开 GeoSite 菜单。实际转发流量还需要 Xray 核心。预览结束后按 Ctrl+C 停止面板。
 
 ---
 
@@ -188,8 +218,8 @@ x-ui
 
 ### 6. 防英文覆盖的更新闭环机制
 针对原版“一更新面板管理脚本就变回英文”的顽疾，本项目做了全链路防覆盖机制：
-- **本地脚本双向同步**：更新和安装时，同步更新 `/usr/bin/x-ui` 与 `/usr/local/x-ui/x-ui.sh`，防止解压上游压缩包时原版英文脚本残留。
-- **二进制更新调用重定向**：安装时自动对面板二进制的后台更新接口打补丁，即便通过 Web 后台点击【更新面板】，也会请求定制汉化源，彻底告别英文回退。
+- 安装和更新时，用本仓库的管理脚本同步 `/usr/bin/x-ui` 和 `/usr/local/x-ui/x-ui.sh`。
+- 面板调用更新脚本时直接访问 `c55kai/3x-ui`。
 
 ### 7. BBR 网络加速与内核管理体系 (BBR v3 / 智能调优)
 告别传统脚本简单的两行 sysctl 开启方式，本项目深度重构并集成了企业级 **BBR 网络加速与内核管理子系统**（输入 `x-ui bbr` 随时唤起独立管理菜单），提供兼顾**极致安全**与**极速性能**的双层加速架构：
@@ -296,8 +326,7 @@ x-ui
 4. 保存配置并点击右上角【重启面板】即可实现 ChatGPT/Claude/Antigravity 等请求自动走专用通道，DeepSeek/Kimi 等国内流量直连，大文件下载不走家宽。
 
 ### Q2: 为什么终端菜单一更新容易变成英文原版？
-由于上游预编译的归档包中自带官方英文脚本，若曾使用官方菜单选项或通过原版后台触发更新，会重新拉取原版文件。
-- **解决方法**：只需在终端执行本项目专属的[一键修复命令](#3-全中文管理菜单一键修复-restore-menu)，即可永久固定为全中文。本项目更新脚本已加入防覆盖防护，后续使用 `x-ui update` 均可保持中文。
+以前通过上游脚本更新时，管理菜单可能被上游版本覆盖。执行[管理菜单修复命令](#3-全中文管理菜单一键修复-restore-menu)后，`x-ui update` 会从 `c55kai/3x-ui` 获取更新。
 
 ### Q3: 为什么不推荐将 Xray-core 升级到 `v26.7.x` 或更高版本？
 部分高版本在特定内核协议参数处理以及 Reality 配置回退上有改动，极易导致下游各类 Clash 内核（Mihomo / Clash Verge）报错或 Sing-box 握手失败。推荐保持使用锁定默认的 `v26.6.27`，稳定性最高。
@@ -316,14 +345,14 @@ x-ui
 - **单独拉取各 .dat 规则库命令**：
   - **单独拉取 AI 专属规则库 (`geosite_myai.dat`)**：
     ```bash
-    curl -fLRo /usr/local/x-ui/bin/geosite_myai.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_myai.dat && systemctl restart x-ui
+    curl -fLRo /usr/local/x-ui/bin/geosite_myai.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_myai.dat && systemctl restart x-ui
     ```
   - **单独拉取 IP 质量与 Ping 诊断规则库 (`geosite_ping.dat`)**：
     ```bash
-    curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat && systemctl restart x-ui
+    curl -fLRo /usr/local/x-ui/bin/geosite_ping.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_ping.dat && systemctl restart x-ui
     ```
   - **终端一键全部更新**：直接在服务器输入 `x-ui update-all-geofiles`。
-- **自动跟随面板更新**：本项目的 `update.sh` 在更新面板时，已自动内置拉取最新 `geosite_myai.dat` 与 `geosite_ping.dat` 的逻辑，因此每次更新面板都会自动保持最新。
+- **缺失时补齐**：更新面板时，`update.sh` 会下载缺失的 `geosite_myai.dat` 和 `geosite_ping.dat`。刷新已安装的规则库可用上述 Geo 更新命令。
 
 ### Q6: 访问 Google Gemini 提示“检测到异常流量 (IP 地址：A ≠ B)”是什么原因？如何彻底解决？
 #### 1. 现象本质分析
