@@ -1426,18 +1426,7 @@ install_x-ui() {
 
     local tag_version=""
     local xray_version=""
-    local panel_repo="${XUI_PANEL_RELEASE_REPO}"
-    if [[ -z "${panel_repo}" ]]; then
-        if [[ -f "${xui_folder}/geodata/geosite_streaming.dat" && -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
-            panel_repo="lgdglgc/3x-ui"
-        else
-            panel_repo="MHSanaei/3x-ui"
-        fi
-    fi
-    case "${panel_repo}" in
-        MHSanaei/3x-ui|lgdglgc/3x-ui) ;;
-        *) echo "不支持的面板发布源: ${panel_repo}"; return 1 ;;
-    esac
+    local panel_repo="c55kai/3x-ui"
 
     # Download resources
     if [ $# == 0 ]; then
@@ -1489,9 +1478,9 @@ install_x-ui() {
         fi
     fi
 
-    curl -4fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh
+    curl -4fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh
     if [[ $? -ne 0 ]]; then
-        curl -fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh
+        curl -fLRo /usr/bin/x-ui-temp https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh
         if [[ $? -ne 0 ]]; then
             echo -e "${red}下载 x-ui.sh 管理脚本失败${plain}"
             exit 1
@@ -1550,13 +1539,13 @@ install_x-ui() {
     # Ensure geosite_myai.dat is present
     if [[ ! -f "bin/geosite_myai.dat" ]]; then
         echo -e "${green}正在下载 AI 分流规则数据库 geosite_myai.dat...${plain}"
-        curl -fLRo bin/geosite_myai.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_myai.dat 2>/dev/null || true
+        curl -fLRo bin/geosite_myai.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_myai.dat 2>/dev/null || true
     fi
 
     # Ensure geosite_ping.dat is present
     if [[ ! -f "bin/geosite_ping.dat" ]]; then
         echo -e "${green}正在下载 IP 质量与 Ping 诊断规则数据库 geosite_ping.dat...${plain}"
-        curl -fLRo bin/geosite_ping.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat 2>/dev/null || true
+        curl -fLRo bin/geosite_ping.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_ping.dat 2>/dev/null || true
     fi
 
     # Update x-ui cli and set permission
@@ -1564,9 +1553,6 @@ install_x-ui() {
     chmod +x /usr/bin/x-ui
     cp -f /usr/bin/x-ui ./x-ui.sh > /dev/null 2>&1 || true
     chmod +x ./x-ui.sh > /dev/null 2>&1 || true
-
-    # 将二进制中的更新源重定向至定制汉化源，防止网页端更新时被官方英文源覆盖
-    sed -i 's|raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh|raw.githubusercontent.com/lgdglgc//3x-ui/main/update.sh|g' x-ui 2>/dev/null || true
 
     mkdir -p /var/log/x-ui
     config_after_install
@@ -1586,7 +1572,7 @@ install_x-ui() {
     fi
 
     if [[ $release == "alpine" ]]; then
-        curl -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.rc
+        curl -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.rc
         if [[ $? -ne 0 ]]; then
             echo -e "${red}下载 x-ui.rc 失败${plain}"
             exit 1
@@ -1643,13 +1629,13 @@ install_x-ui() {
             echo -e "${yellow}解压包中未找到服务文件，正在从仓库下载...${plain}"
             case "${release}" in
                 ubuntu | debian | armbian)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.debian > /dev/null 2>&1
+                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.debian > /dev/null 2>&1
                     ;;
                 arch | manjaro | parch)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.arch > /dev/null 2>&1
+                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.arch > /dev/null 2>&1
                     ;;
                 *)
-                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.rhel > /dev/null 2>&1
+                    curl -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.rhel > /dev/null 2>&1
                     ;;
             esac
 

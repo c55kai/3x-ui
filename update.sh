@@ -1188,18 +1188,7 @@ update_x-ui() {
         fi
     fi
 
-    local panel_repo="${XUI_PANEL_RELEASE_REPO}"
-    if [[ -z "${panel_repo}" ]]; then
-        if [[ -f "${xui_folder}/geodata/geosite_streaming.dat" && -f "${xui_folder}/geodata/geosite_social.dat" ]]; then
-            panel_repo="lgdglgc/3x-ui"
-        else
-            panel_repo="MHSanaei/3x-ui"
-        fi
-    fi
-    case "${panel_repo}" in
-        MHSanaei/3x-ui|lgdglgc/3x-ui) ;;
-        *) _fail "不支持的面板发布源: ${panel_repo}" ;;
-    esac
+    local panel_repo="c55kai/3x-ui"
 
     echo -e "${green}正在从 ${panel_repo} 下载 x-ui 面板版本: ${tag_version}...${plain}"
     local url="https://github.com/${panel_repo}/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
@@ -1261,9 +1250,6 @@ update_x-ui() {
     rm x-ui-linux-$(arch).tar.gz -f > /dev/null 2>&1
     cd x-ui > /dev/null 2>&1
     chmod +x x-ui > /dev/null 2>&1
-    if [[ "${panel_repo}" == "MHSanaei/3x-ui" ]]; then
-        rm -f geodata/geosite_streaming.dat geodata/geosite_social.dat geodata/geosite_location.dat
-    fi
 
     # Check the system's architecture and rename the file accordingly
     if [[ $(arch) == "armv5" || $(arch) == "armv6" || $(arch) == "armv7" ]]; then
@@ -1279,20 +1265,20 @@ update_x-ui() {
     # Ensure geosite_myai.dat is present
     if [[ ! -f "bin/geosite_myai.dat" ]]; then
         echo -e "${green}正在下载 AI 分流规则数据库 geosite_myai.dat...${plain}"
-        ${curl_bin} -fLRo bin/geosite_myai.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_myai.dat > /dev/null 2>&1 || true
+        ${curl_bin} -fLRo bin/geosite_myai.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_myai.dat > /dev/null 2>&1 || true
     fi
 
     # Ensure geosite_ping.dat is present
     if [[ ! -f "bin/geosite_ping.dat" ]]; then
         echo -e "${green}正在下载 IP 质量与 Ping 诊断规则数据库 geosite_ping.dat...${plain}"
-        ${curl_bin} -fLRo bin/geosite_ping.dat https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat > /dev/null 2>&1 || true
+        ${curl_bin} -fLRo bin/geosite_ping.dat https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_ping.dat > /dev/null 2>&1 || true
     fi
 
     echo -e "${green}正在下载并安装 x-ui.sh 脚本...${plain}"
-    ${curl_bin} -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh > /dev/null 2>&1
+    ${curl_bin} -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh > /dev/null 2>&1
     if [[ $? -ne 0 ]]; then
         echo -e "${yellow}尝试使用 IPv4 获取 x-ui...${plain}"
-        ${curl_bin} -4fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh > /dev/null 2>&1
+        ${curl_bin} -4fLRo /usr/bin/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
             _fail "错误: 下载 x-ui.sh 脚本失败，请确保您的服务器可以正常访问 GitHub"
         fi
@@ -1301,9 +1287,6 @@ update_x-ui() {
     cp -f /usr/bin/x-ui ${xui_folder}/x-ui.sh > /dev/null 2>&1 || true
     chmod +x ${xui_folder}/x-ui.sh > /dev/null 2>&1
     chmod +x /usr/bin/x-ui > /dev/null 2>&1
-
-    # 将二进制中的更新源重定向至定制汉化源，防止网页端更新时被官方英文源覆盖
-    sed -i 's|raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh|raw.githubusercontent.com/lgdglgc//3x-ui/main/update.sh|g' ${xui_folder}/x-ui 2>/dev/null || true
 
     mkdir -p /var/log/x-ui > /dev/null 2>&1
 
@@ -1317,9 +1300,9 @@ update_x-ui() {
 
     if [[ $release == "alpine" ]]; then
         echo -e "${green}正在下载并安装启动文件 x-ui.rc...${plain}"
-        ${curl_bin} -fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.rc > /dev/null 2>&1
+        ${curl_bin} -fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.rc > /dev/null 2>&1
         if [[ $? -ne 0 ]]; then
-            ${curl_bin} -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.rc > /dev/null 2>&1
+            ${curl_bin} -4fLRo /etc/init.d/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.rc > /dev/null 2>&1
             if [[ $? -ne 0 ]]; then
                 _fail "错误: 下载启动文件 x-ui.rc 失败，请确保您的服务器可以正常访问 GitHub"
             fi
@@ -1373,13 +1356,13 @@ update_x-ui() {
                 echo -e "${yellow}未在归档包中找到服务文件，正在从 GitHub 下载...${plain}"
                 case "${release}" in
                     ubuntu | debian | armbian)
-                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.debian > /dev/null 2>&1
+                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.debian > /dev/null 2>&1
                         ;;
                     arch | manjaro | parch)
-                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.arch > /dev/null 2>&1
+                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.arch > /dev/null 2>&1
                         ;;
                     *)
-                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.service.rhel > /dev/null 2>&1
+                        ${curl_bin} -4fLRo ${xui_service}/x-ui.service https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.service.rhel > /dev/null 2>&1
                         ;;
                 esac
 

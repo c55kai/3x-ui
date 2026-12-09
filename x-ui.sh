@@ -216,14 +216,22 @@ before_show_menu() {
     show_menu
 }
 
+run_panel_script() (
+    local script_name="$1"
+    shift
+    local script_path
+    script_path=$(mktemp) || return 1
+    trap 'rm -f -- "$script_path"' EXIT
+    curl -fsSL -o "$script_path" "https://raw.githubusercontent.com/c55kai/3x-ui/main/${script_name}" &&
+        bash "$script_path" "$@"
+)
+
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh)
-    if [[ $? == 0 ]]; then
-        if [[ $# == 0 ]]; then
-            start
-        else
-            start 0
-        fi
+    run_panel_script install.sh || return $?
+    if [[ $# == 0 ]]; then
+        start
+    else
+        start 0
     fi
 }
 
@@ -236,11 +244,9 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "更新完成，面板已自动重启"
-        before_show_menu
-    fi
+    run_panel_script update.sh || return $?
+    LOGI "更新完成，面板已自动重启"
+    before_show_menu
 }
 
 update_menu() {
@@ -254,7 +260,7 @@ update_menu() {
         return 0
     fi
 
-    curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh
+    curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh
     cp -f /usr/bin/x-ui ${xui_folder}/x-ui.sh > /dev/null 2>&1 || true
     chmod +x ${xui_folder}/x-ui.sh
     chmod +x /usr/bin/x-ui
@@ -278,7 +284,7 @@ legacy_version() {
     [[ "$xray_version" =~ ^v ]] || xray_version="v$xray_version"
 
     echo "正在下载并安装面板版本 $tag_version (Xray 核心: $xray_version)..."
-    XUI_PANEL_RELEASE_REPO=MHSanaei/3x-ui bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh) "${tag_version}" "${xray_version}"
+    run_panel_script install.sh "${tag_version}" "${xray_version}"
 }
 
 # Function to handle the deletion of the script file
@@ -329,7 +335,7 @@ uninstall() {
     echo ""
     echo -e "卸载成功。\n"
     echo "如需再次安装面板，可执行以下命令:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/lgdglgc/3x-ui/main/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/c55kai/3x-ui/main/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM
@@ -1445,7 +1451,7 @@ disable_bbr() {
 }
 
 update_shell() {
-    curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/lgdglgc/3x-ui/main/x-ui.sh
+    curl -fLRo /usr/bin/x-ui https://raw.githubusercontent.com/c55kai/3x-ui/main/x-ui.sh
     cp -f /usr/bin/x-ui ${xui_folder}/x-ui.sh > /dev/null 2>&1 || true
     chmod +x ${xui_folder}/x-ui.sh
     chmod +x /usr/bin/x-ui
@@ -1795,12 +1801,12 @@ update_geofiles() {
             ;;
         "MYAI")
             curl -fLRo ${xui_folder}/bin/geosite_myai.dat \
-                https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_myai.dat
+                https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_myai.dat
             return 0
             ;;
         "PING")
             curl -fLRo ${xui_folder}/bin/geosite_ping.dat \
-                https://raw.githubusercontent.com/lgdglgc/3x-ui/main/geosite_ping.dat
+                https://raw.githubusercontent.com/c55kai/3x-ui/main/geosite_ping.dat
             return 0
             ;;
         "STREAMING")

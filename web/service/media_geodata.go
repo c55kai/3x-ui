@@ -26,7 +26,7 @@ var embeddedSocial []byte
 //go:embed geosite_location.dat
 var embeddedLocation []byte
 
-const mediaGeositeURL = "https://raw.githubusercontent.com/lgdglgc/3x-ui/main/web/service/"
+const mediaGeositeURL = "https://raw.githubusercontent.com/c55kai/3x-ui/main/web/service/"
 
 func ensureBundledGeofiles() {
 	for _, file := range []struct {
