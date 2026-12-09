@@ -1124,7 +1124,7 @@ config_after_update() {
 
 setup_xray_core() {
     local target_xray_version="$1"
-    [[ -z "$target_xray_version" ]] && target_xray_version="v26.9.9"
+    [[ -z "$target_xray_version" ]] && target_xray_version="v26.6.27"
     [[ "$target_xray_version" =~ ^v ]] || target_xray_version="v${target_xray_version}"
 
     local xray_bin="bin/xray-linux-$(arch)"
@@ -1205,7 +1205,7 @@ update_x-ui() {
 
     if [[ -n "${XUI_UPDATE_TAG:-}" ]]; then
         tag_version="$XUI_UPDATE_TAG"
-        xray_version="v26.9.9"
+        xray_version="v26.6.27"
         if [[ ! "$tag_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-+][[:alnum:].-]+)?$ && "$tag_version" != "dev-latest" ]]; then
             _fail "错误: 无效的更新版本"
         fi
@@ -1214,13 +1214,13 @@ update_x-ui() {
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${green}       x-ui 面板及 Xray 核心更新设置        ${plain}"
         echo -e "${green}═══════════════════════════════════════════${plain}"
-        read -rp "请输入要更新的 x-ui 面板版本 [默认 3.8.5-c55kai.1]: " input_version
-        [[ -z "${input_version}" ]] && input_version="3.8.5-c55kai.1"
+        read -rp "请输入要更新的 x-ui 面板版本 [默认 3.8.5-c55kai.2]: " input_version
+        [[ -z "${input_version}" ]] && input_version="3.8.5-c55kai.2"
         [[ "${input_version}" =~ ^v ]] || input_version="v${input_version}"
         tag_version="${input_version}"
 
-        read -rp "请输入要更新的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
-        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
+        read -rp "请输入要更新的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
+        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
         [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
         xray_version="${input_xray_version}"
     else
@@ -1231,8 +1231,8 @@ update_x-ui() {
             xray_version=$2
             [[ "${xray_version}" =~ ^v ]] || xray_version="v${xray_version}"
         else
-            read -rp "请输入要更新的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
-            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
+            read -rp "请输入要更新的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
+            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
             [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
             xray_version="${input_xray_version}"
         fi

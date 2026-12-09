@@ -1356,7 +1356,7 @@ EOF
 
 setup_xray_core() {
     local target_xray_version="$1"
-    [[ -z "$target_xray_version" ]] && target_xray_version="v26.9.9"
+    [[ -z "$target_xray_version" ]] && target_xray_version="v26.6.27"
     [[ "$target_xray_version" =~ ^v ]] || target_xray_version="v${target_xray_version}"
 
     local xray_bin="bin/xray-linux-$(arch)"
@@ -1433,13 +1433,13 @@ install_x-ui() {
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${green}       x-ui 面板及 Xray 核心版本设置        ${plain}"
         echo -e "${green}═══════════════════════════════════════════${plain}"
-        read -rp "请输入要安装的 x-ui 面板版本 [默认 3.8.5-c55kai.1]: " input_version
-        [[ -z "${input_version}" ]] && input_version="3.8.5-c55kai.1"
+        read -rp "请输入要安装的 x-ui 面板版本 [默认 3.8.5-c55kai.2]: " input_version
+        [[ -z "${input_version}" ]] && input_version="3.8.5-c55kai.2"
         [[ "${input_version}" =~ ^v ]] || input_version="v${input_version}"
         tag_version="${input_version}"
 
-        read -rp "请输入要安装的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
-        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
+        read -rp "请输入要安装的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
+        [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
         [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
         xray_version="${input_xray_version}"
     else
@@ -1450,8 +1450,8 @@ install_x-ui() {
             xray_version=$2
             [[ "${xray_version}" =~ ^v ]] || xray_version="v${xray_version}"
         else
-            read -rp "请输入要安装的 Xray 核心版本 [默认 v26.9.9]: " input_xray_version
-            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.9.9"
+            read -rp "请输入要安装的 Xray 核心版本 [默认 v26.6.27]: " input_xray_version
+            [[ -z "${input_xray_version}" ]] && input_xray_version="v26.6.27"
             [[ "${input_xray_version}" =~ ^v ]] || input_xray_version="v${input_xray_version}"
             xray_version="${input_xray_version}"
         fi
