@@ -535,7 +535,7 @@ func main() {
 	case "migrate":
 		migrateDb()
 	case "update-geofile":
-		if len(os.Args) != 3 || mediageo.Tag(os.Args[2]) == "" {
+		if len(os.Args) != 3 || !mediageo.IsMedia(os.Args[2]) {
 			fmt.Fprintln(os.Stderr, "用法: x-ui update-geofile <geosite_streaming.dat|geosite_social.dat>")
 			os.Exit(2)
 		}

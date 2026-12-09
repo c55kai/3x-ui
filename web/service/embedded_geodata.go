@@ -12,10 +12,9 @@ import (
 //go:embed geosite_myai.dat
 var EmbeddedGeositeMyAI []byte
 
-// EnsureEmbeddedGeofiles guarantees that geosite_myai.dat is present in the Xray bin folder.
-// If missing or empty, it extracts the embedded geosite_myai.dat compiled into the binary.
+// EnsureEmbeddedGeofiles installs the bundled GeoSite resources before Xray starts.
 func EnsureEmbeddedGeofiles() {
-	defer ensureMediaGeofiles()
+	defer ensureBundledGeofiles()
 	destPath := filepath.Join(config.GetBinFolderPath(), "geosite_myai.dat")
 	info, err := os.Stat(destPath)
 	if os.IsNotExist(err) || (err == nil && info.Size() == 0) {

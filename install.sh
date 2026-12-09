@@ -1498,7 +1498,7 @@ install_x-ui() {
         fi
     fi
 
-    # Keep existing media GeoSite files outside the directory being replaced.
+    # Keep existing bundled or custom GeoSite files outside the directory being replaced.
     local media_geo_backup="" media_geo_filename
     if [[ -e ${xui_folder}/ ]]; then
         if [[ $release == "alpine" ]]; then
@@ -1506,7 +1506,7 @@ install_x-ui() {
         else
             systemctl stop x-ui
         fi
-        for media_geo_filename in geosite_streaming.dat geosite_social.dat; do
+        for media_geo_filename in geosite_streaming.dat geosite_social.dat geosite_location.dat; do
             if [[ -e "${xui_folder}/bin/${media_geo_filename}" || -L "${xui_folder}/bin/${media_geo_filename}" ]]; then
                 if [[ -z "${media_geo_backup}" ]]; then
                     media_geo_backup=$(mktemp -d) || return 1

@@ -1,4 +1,4 @@
-// Package mediageo identifies the media GeoSite libraries managed by 3X-UI.
+// Package mediageo identifies the single-tag GeoSite libraries bundled with 3X-UI.
 package mediageo
 
 import (
@@ -13,6 +13,7 @@ import (
 const (
 	Streaming = "geosite_streaming.dat"
 	Social    = "geosite_social.dat"
+	Location  = "geosite_location.dat"
 )
 
 var ownerMarker = protowire.AppendString(
@@ -24,15 +25,21 @@ func Tag(file string) string {
 		return "STREAMING"
 	case Social:
 		return "SOCIAL"
+	case Location:
+		return "IP-LOCATION"
 	default:
 		return ""
 	}
 }
 
+func IsMedia(file string) bool {
+	return file == Streaming || file == Social
+}
+
 func Encode(file string, domains []*router.Domain) ([]byte, error) {
 	tag := Tag(file)
 	if tag == "" || len(domains) == 0 {
-		return nil, fmt.Errorf("unknown or empty media GeoSite %q", file)
+		return nil, fmt.Errorf("unknown or empty bundled GeoSite %q", file)
 	}
 	list := &router.GeoSiteList{Entry: []*router.GeoSite{{CountryCode: tag, Domain: domains}}}
 	// The owner is stored in the same file as the data. Xray and other

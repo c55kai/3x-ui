@@ -5,3 +5,4 @@ DockerInit.sh text eol=lf
 DockerEntrypoint.sh text eol=lf
 web/service/geosite_streaming.dat binary
 web/service/geosite_social.dat binary
+web/service/geosite_location.dat binary

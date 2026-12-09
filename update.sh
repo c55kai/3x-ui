@@ -1262,7 +1262,7 @@ update_x-ui() {
     cd x-ui > /dev/null 2>&1
     chmod +x x-ui > /dev/null 2>&1
     if [[ "${panel_repo}" == "MHSanaei/3x-ui" ]]; then
-        rm -f geodata/geosite_streaming.dat geodata/geosite_social.dat
+        rm -f geodata/geosite_streaming.dat geodata/geosite_social.dat geodata/geosite_location.dat
     fi
 
     # Check the system's architecture and rename the file accordingly

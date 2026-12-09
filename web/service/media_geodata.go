@@ -23,21 +23,27 @@ var embeddedStreaming []byte
 //go:embed geosite_social.dat
 var embeddedSocial []byte
 
+//go:embed geosite_location.dat
+var embeddedLocation []byte
+
 const mediaGeositeURL = "https://raw.githubusercontent.com/lgdglgc/3x-ui/main/web/service/"
 
-func ensureMediaGeofiles() {
-	for _, filename := range []string{mediageo.Streaming, mediageo.Social} {
-		if err := withMediaGeofile(filename, func(dest string, present bool) error {
+func ensureBundledGeofiles() {
+	for _, file := range []struct {
+		name string
+		data []byte
+	}{
+		{mediageo.Streaming, embeddedStreaming},
+		{mediageo.Social, embeddedSocial},
+		{mediageo.Location, embeddedLocation},
+	} {
+		if err := withManagedGeofile(file.name, func(dest string, present bool) error {
 			if present {
 				return nil
 			}
-			data := embeddedStreaming
-			if filename == mediageo.Social {
-				data = embeddedSocial
-			}
-			return writeMediaGeofile(dest, data, false)
+			return writeManagedGeofile(dest, file.data, false)
 		}); err != nil {
-			logger.Warning("install media GeoSite:", err)
+			logger.Warningf("install %s: %v", file.name, err)
 		}
 	}
 }
@@ -45,22 +51,22 @@ func ensureMediaGeofiles() {
 // UpdateMediaGeofile is also used by the management CLI, where the panel
 // binary cannot restart the running instance itself.
 func (s *ServerService) UpdateMediaGeofile(filename string) error {
-	if mediageo.Tag(filename) == "" {
+	if !mediageo.IsMedia(filename) {
 		return fmt.Errorf("unknown media GeoSite %q", filename)
 	}
 	client := s.settingService.NewProxiedHTTPClient(30 * time.Second)
-	return withMediaGeofile(filename, func(_ string, _ bool) error {
+	return withManagedGeofile(filename, func(_ string, _ bool) error {
 		data, err := downloadMediaGeofile(client, mediaGeositeURL+filename, filename)
 		if err != nil {
 			return err
 		}
-		return withMediaGeofile(filename, func(dest string, present bool) error {
-			return writeMediaGeofile(dest, data, present)
+		return withManagedGeofile(filename, func(dest string, present bool) error {
+			return writeManagedGeofile(dest, data, present)
 		})
 	})
 }
 
-func withMediaGeofile(filename string, update func(dest string, present bool) error) error {
+func withManagedGeofile(filename string, update func(dest string, present bool) error) error {
 	alias := strings.TrimSuffix(strings.TrimPrefix(filename, "geosite_"), ".dat")
 	dest := filepath.Join(config.GetBinFolderPath(), filename)
 	var registered int64
@@ -111,12 +117,12 @@ func downloadMediaGeofile(client *http.Client, url, filename string) ([]byte, er
 	return data, nil
 }
 
-func writeMediaGeofile(dest string, data []byte, replace bool) error {
+func writeManagedGeofile(dest string, data []byte, replace bool) error {
 	dir := filepath.Dir(dest)
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(dir, ".media-geosite-*")
+	file, err := os.CreateTemp(dir, ".geosite-*")
 	if err != nil {
 		return err
 	}

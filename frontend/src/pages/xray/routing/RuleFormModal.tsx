@@ -263,8 +263,14 @@ export default function RuleFormModal({
               value={null}
               popupMatchSelectWidth={false}
               style={{ minWidth: 105 }}
-              options={MEDIA_GEOSITES}
-              onSelect={(value) => update('domain', [...new Set([...csv(form.domain), value])].join(', '))}
+              options={[
+                ...MEDIA_GEOSITES,
+                { label: t('pages.xray.ruleForm.locationGeosite'), value: 'ext:geosite_location.dat:ip-location' },
+              ]}
+              onSelect={(value) => setForm((prev) => ({
+                ...prev,
+                domain: [...new Set([...csv(prev.domain), value])].join(', '),
+              }))}
             />
           </Space.Compact>
         </Form.Item>

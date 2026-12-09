@@ -1391,7 +1391,7 @@ func (s *ServerService) IsValidGeofileName(filename string) bool {
 }
 
 func (s *ServerService) UpdateGeofile(fileName string) error {
-	if mediageo.Tag(fileName) != "" {
+	if mediageo.IsMedia(fileName) {
 		if err := s.UpdateMediaGeofile(fileName); err != nil {
 			return err
 		}

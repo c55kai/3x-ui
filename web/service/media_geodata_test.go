@@ -21,7 +21,7 @@ func TestInstallMediaGeofilesPreservesCustomResources(t *testing.T) {
 	if err := database.GetDB().Create(registered).Error; err != nil {
 		t.Fatal(err)
 	}
-	ensureMediaGeofiles()
+	ensureBundledGeofiles()
 	streamingPath := filepath.Join(dir, mediageo.Streaming)
 	socialPath := filepath.Join(dir, mediageo.Social)
 	if contents, err := os.ReadFile(streamingPath); err != nil || !mediageo.IsManaged(mediageo.Streaming, contents) {
@@ -69,7 +69,7 @@ func TestMediaGeofileInstallDoesNotReplaceAFileCreatedConcurrently(t *testing.T)
 	if err := os.WriteFile(dest, custom, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeMediaGeofile(dest, embeddedStreaming, false); err == nil {
+	if err := writeManagedGeofile(dest, embeddedStreaming, false); err == nil {
 		t.Fatal("expected installation to preserve the newly created file")
 	}
 	if got, err := os.ReadFile(dest); err != nil || !bytes.Equal(custom, got) {
