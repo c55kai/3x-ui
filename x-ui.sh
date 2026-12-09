@@ -275,8 +275,8 @@ update_menu() {
 }
 
 legacy_version() {
-    read -rp "请输入要切换的面板版本 [默认 3.8.5]: " tag_version
-    [[ -z "$tag_version" ]] && tag_version="3.8.5"
+    read -rp "请输入要切换的面板版本 [默认 3.8.5-c55kai.1]: " tag_version
+    [[ -z "$tag_version" ]] && tag_version="3.8.5-c55kai.1"
     [[ "$tag_version" =~ ^v ]] || tag_version="v$tag_version"
 
     read -rp "请输入要搭配的 Xray 核心版本 [默认 v26.9.9]: " xray_version

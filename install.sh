@@ -1433,8 +1433,8 @@ install_x-ui() {
         echo -e "${green}═══════════════════════════════════════════${plain}"
         echo -e "${green}       x-ui 面板及 Xray 核心版本设置        ${plain}"
         echo -e "${green}═══════════════════════════════════════════${plain}"
-        read -rp "请输入要安装的 x-ui 面板版本 [默认 3.8.5]: " input_version
-        [[ -z "${input_version}" ]] && input_version="3.8.5"
+        read -rp "请输入要安装的 x-ui 面板版本 [默认 3.8.5-c55kai.1]: " input_version
+        [[ -z "${input_version}" ]] && input_version="3.8.5-c55kai.1"
         [[ "${input_version}" =~ ^v ]] || input_version="v${input_version}"
         tag_version="${input_version}"
 
